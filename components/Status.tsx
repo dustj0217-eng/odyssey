@@ -1,53 +1,14 @@
-import { Icon, type IconName } from './GameUI';
+import {useState} from 'react';
+import { Icon } from './GameUI';
 import { DATA } from '@/lib/data';
+import {focus,phaseTitle} from '@/lib/voyage';
 import type { GameState, EventId } from '@/lib/types';
-
-interface Props {
-  game:GameState;
-  debug:boolean;
-  onTransfer:()=>void;onRecruit:()=>void;onRelease:()=>void;onNewProject:()=>void;
-  onLeaveCalypso:()=>void;onReset:()=>void;onExport:()=>void;onDebug:(id:EventId)=>void;
-}
-function Stat({label,value,icon,tone}:{label:string;value:number;icon:IconName;tone:string}){
-  return <div className={`stat-item tone-${tone}`}><div className="stat-name"><Icon name={icon}/>{label}</div>
-    <div className="bar"><span style={{width:`${Math.max(0,Math.min(100,value))}%`}} /></div>
-    <strong>{Math.round(value).toLocaleString('ko-KR')}</strong>
-  </div>;
-}
-export function Status({game,debug,onTransfer,onRecruit,onRelease,onNewProject,onLeaveCalypso,onReset,onExport,onDebug}:Props){
-  const p=game.player,c=game.companyState,q=game.project,team=c.team.filter(t=>t.active);
-  const unlocked=!game.ending && !game.pending;
-  return <main className="container">
-    <div className="page-intro"><h1 className="section-title">대표와 스튜디오</h1>
-      <p className="hint">회사가 잘되는 것과 당신이 무사한 것은 서로 다른 일입니다. 능력치는 장기적으로 쌓이고, 관계는 선택을 기억합니다.</p></div>
-    <h2 className="group-title"><Icon name="person"/>대표의 생활</h2>
-    <Stat label="건강" icon="heart" tone="health" value={p.health}/><Stat label="스트레스" icon="stress" tone="stress" value={p.stress}/>
-    <Stat label="개발 실력" icon="code" tone="info" value={p.skill}/><Stat label="아트 능력" icon="art" tone="info" value={p.art}/><Stat label="경영 능력" icon="plan" tone="info" value={p.business}/><Stat label="인간관계" icon="team" tone="team" value={p.bonds}/>
-    <div className="panel"><div className="money-line"><span><Icon name="wallet"/>개인 저축</span><strong>{Math.round(p.savings).toLocaleString('ko-KR')}만 원</strong></div><p>매달 생활비 약 {DATA.MONTHLY_PERSONAL_COST}만 원</p>
-      <p>외주 성공률은 주력 능력에 영향을 받지만, 피로가 심하면 어려운 작업을 실수할 수 있습니다.</p></div>
-    <h2 className="group-title"><Icon name="work"/>회사와 게임</h2>
-    <div className="panel"><div className="money-line"><span><Icon name="wallet"/>회사 자금</span><strong>{Math.round(c.cash).toLocaleString('ko-KR')}만 원</strong></div><p>평판 {c.reputation}</p>
-      <p>직원 {team.length}명 · 월 고정비 약 {team.length?DATA.MONTHLY_COMPANY_OVERHEAD:65}만 원</p>
-      <p>함께 일하는 사람: {team.map(t=>`${t.name} (사기 ${t.morale})`).join(', ')||'아무도 없습니다'}</p></div>
-    <p className="hint">현재 장르: {q.genre}</p><Stat label="제작 자율성" icon="plan" tone="team" value={q.autonomy}/><p className="hint">100에 가까울수록 처음 의도한 창작 방향을 스스로 결정할 수 있습니다. 계약과 유행에 따라 줄어들 수 있습니다.</p>
-    <Stat label="개발 진척" icon="code" tone="info" value={q.progress}/><Stat label="작품 품질" icon="star" tone="money" value={q.quality}/>
-    <Stat label="인지도" icon="star" tone="team" value={q.buzz}/><Stat label="버그 위험" icon="bug" tone="stress" value={q.bugs}/>
-    <p className="hint">{q.released?'게임은 출시되었습니다. 하지만 매출과 지출, 다음 작품의 문제는 계속됩니다.':'개발 진척 100%는 출시가 가능하다는 뜻이지, 상업적 성공을 보장하지 않습니다.'}</p>
-    {game.catalogue.length>0&&<><h2 className="group-title">출시작 목록</h2>{game.catalogue.map((g,i)=><div className="panel" key={i}><b>{g.title}</b><p>{g.genre??'장르 미기록'} · 자율성 {g.autonomy??'미기록'}</p><p>누적 {g.totalSales??'기록 없음'}장 · 출시 후 {g.age-1}개월{g.boost?' · 재조명 중':''}</p></div>)}</>}
-    <h2 className="group-title">경영 선택</h2>
-    {unlocked?(game.phase==='voyage'?<div className="stacked-actions">
-      <button className="button secondary full" onClick={onTransfer} disabled={p.savings<100}>개인 저축 100만 원을 회사에 투입</button>
-      {team.length===0&&<button className="button secondary full" onClick={onRecruit} disabled={c.cash<220}>새 직원 채용 · 비용 100만 원</button>}
-      {!q.released?<button className="button primary full" onClick={onRelease} disabled={q.progress<100}>게임 출시하기 {q.progress<100?`(개발 ${q.progress}%)`:''}</button>:
-        <button className="button primary full" onClick={onNewProject}>다음 작품 시작하기</button>}
-    </div>:<button className="button primary full" onClick={onLeaveCalypso}>이 직장을 떠나겠다고 말하기</button>):
-      <p className="notice">선택 이벤트를 먼저 해결해 주세요.</p>}
-    <hr className="divider"/>
-    <h2 className="group-title">기록 관리</h2>
-    <div className="button-row"><button className="button secondary" onClick={onExport}>일지 텍스트 저장</button><button className="button ghost" onClick={onReset}>새 게임</button></div>
-    <p className="hint">자동 저장은 이 브라우저에만 남습니다. 다른 기기로 옮기거나 브라우저 데이터를 지우면 사라질 수 있습니다.</p>
-    {debug && !game.ending && <div className="dev-tool"><b>제작자 테스트 (?debug=1)</b><br/>
-      {(['poseidon','illness','shipwreck','calypso'] as EventId[]).map(id=><button key={id} disabled={!!game.pending} className="button tiny ghost" onClick={()=>onDebug(id)}>{({poseidon:'포세이돈',illness:'질병',shipwreck:'파괴된 배',calypso:'칼립소'} as Record<string,string>)[id]}</button>)}
-    </div>}
-  </main>;
-}
+import {Story} from '@/lib/story';
+interface Props {game:GameState;debug:boolean;onTransfer:()=>void;onRecruit:()=>void;onRelease:()=>void;onNewProject:()=>void;onLeaveCalypso:()=>void;onReset:()=>void;onExport:()=>void;onDebug:(id:EventId)=>void;onSolo:()=>void;onJob:()=>void;onFinish:()=>void;onAnnounce:()=>void;}
+function Stat({label,value,bad=false}:{label:string;value:number;bad?:boolean}){return <div className={`stat-item tone-${bad?'stress':'info'}`}><div className="stat-name">{label}</div><div className="bar"><span style={{width:`${Math.max(0,Math.min(100,value))}%`}}/></div><strong>{Math.round(value)}</strong></div>}
+export function Status({game,debug,onTransfer,onRecruit,onRelease,onNewProject,onReset,onExport,onDebug,onSolo,onJob,onFinish,onAnnounce}:Props){const [tab,setTab]=useState('심신');const p=game.player,c=game.companyState,q=game.project,v=game.voyage,team=c.team.filter(t=>t.active),unlocked=!game.ending&&!game.pending&&!game.cursor;
+ const groups:Record<string,[string,number,boolean?][]>= {'심신':[['건강',p.health],['스트레스',p.stress,true]],'역량':[['지능',p.skill],['숙련도',p.experience],['창의성',p.creativity],['화술',p.speech],['의지',p.will]],'작품':[['진척도',q.progress]]};const companyBills=v.bills.filter(b=>b.owner==='company').reduce((a,b)=>a+b.amount,0),personalBills=v.bills.filter(b=>b.owner==='personal').reduce((a,b)=>a+b.amount,0);
+ return <main className="container"><div className="page-intro"><h1 className="section-title">항해자의 기록</h1><p className="hint">{phaseTitle[game.phase]}{v.employer?' · '+v.employer:''} · {game.game}</p></div><div className="preset-row">{['심신','역량','관계','작품','재정','신화'].map(t=><button key={t} className={`button tiny ${t===tab?'primary':'secondary'}`} onClick={()=>setTab(t)}>{t}</button>)}</div>{groups[tab]?.map(([label,value,bad])=><Stat key={label} label={label} value={value} bad={bad}/>)}{tab==='심신'&&<div className="panel"><p>{p.fatigue>70?'충분히 쉬지 못하고 있다.':p.fatigue>40?'피로가 조금 쌓여 있다.':'몸에는 아직 여유가 있다.'} {p.motivation<35?'게임을 만들던 이유를 자주 잊는다.':p.motivation>70?'아직 만들고 싶은 것이 많다.':'하루하루 감당할 수 있는 만큼 작업하고 있다.'}</p></div>}{tab==='관계'&&<div className="panel"><p>가족 · {p.family>=60?'안부를 주고받고 있다.':p.family>=30?'걱정과 오해가 늘었다.':'서로 할 말을 찾기 어렵다.'}</p><p>친구 · {p.friends>=60?'여전히 연락을 주고받는다.':'최근 연락이 뜸하다.'}</p><p>동료 · {team.length?c.trust>=60?'서로 믿고 일한다.':'업무와 생계가 관계에 부담을 주고 있다.':'현재 함께 일하는 사람이 없다.'}</p></div>}{tab==='작품'&&<div className="panel"><p>{q.quality>=70?'작품이 제법 다듬어졌다.':q.quality>=45?'아직 다듬을 부분이 남아 있다.':'완성도를 높일 필요가 있다.'} {q.bugs>=25?'중대한 오류가 남아 있다.':'안정성은 비교적 양호하다.'}</p>{game.campaign.releaseDue!==null&&<p>출시 예정까지 {Math.max(0,game.campaign.releaseDue-game.history.turns)}주</p>}</div>}{tab==='재정'&&<div className="panel">{[['회사 잔고',c.cash],['개인 저축',p.savings],['회사 부채',v.companyDebt+companyBills+game.campaign.loanBalance],['개인 부채',v.personalDebt+personalBills],['미수금',v.receivables.reduce((a,b)=>a+b.amount,0)],['월 급여',game.phase==='employed'?v.salary:0]].map(([k,n])=><div className="money-line" key={k}><span>{k}</span><strong>{n}만 원</strong></div>)}<p>월 고정비: 회사 {game.phase==='voyage'?(team.length?165:game.campaign.downsized?35:65):0}만 원 · 개인 {DATA.MONTHLY_PERSONAL_COST+(game.phase==='voyage'?0:v.support?0:12)}만 원</p><h3>미납 내역</h3>{v.bills.length?v.bills.map(b=><p key={b.id}>{b.label} · {b.amount}만 원 · {game.history.turns-b.due}주 경과</p>):<p>미납 없음</p>}<p>개인 생활비 기준 잔여 기간 약 {Math.max(0,Math.floor(p.savings/DATA.MONTHLY_PERSONAL_COST*4))}주</p></div>}{tab==='신화'&&<div className="panel">{v.discovered.length?v.discovered.map(id=><p key={id}>{Story.events[id as EventId]?.title??id}</p>):<p>아직 마주한 신화가 없습니다.</p>}</div>}
+ {game.catalogue.length>0&&<><h2 className="group-title">출시작 목록</h2>{game.catalogue.map((g,i)=><div className="panel" key={i}><b>{g.title}</b><p>{g.genre??'미지정'} · 누적 {g.totalSales??0}장{g.boost?' · 재조명 중':''}</p></div>)}</>}
+ <h2 className="group-title">다음 항로</h2>{unlocked?<div className="stacked-actions">{game.phase==='voyage'&&<><button className="button secondary full" disabled={p.savings<100} onClick={onTransfer}>개인 저축 100만 원 투입</button>{!team.length&&<button className="button secondary full" disabled={c.cash<220} onClick={onRecruit}>새 직원 채용</button>}</>}{game.phase==='voyage'&&(q.released?<><button className="button primary full" onClick={onNewProject}>다음 작품 시작</button>{game.history.turns>=48&&v.stableMonths>=3&&v.bills.length===0&&<button className="button secondary full" onClick={onFinish}>마지막 항로 준비</button>}</>:<button className="button primary full" disabled={q.progress<100} onClick={onRelease}>출시하기 ({q.progress}%)</button>)}{game.phase==='voyage'&&!q.released&&q.progress>=60&&game.campaign.releaseDue===null&&<button className="button secondary full" onClick={onAnnounce}>출시 예정일 공개 (8주 뒤)</button>}</div>:<p className="notice">일지에서 진행 중인 선택을 마쳐 주세요.</p>}
+ <h2 className="group-title">기록 관리</h2><div className="button-row"><button className="button secondary" onClick={onExport}>일지 저장</button><button className="button ghost" onClick={onReset}>새 게임</button></div>{debug&&!game.ending&&<div className="dev-tool">{Object.keys(Story.events).filter(id=>id!=='actionChoice').map(id=><button className="button tiny ghost" key={id} disabled={!!game.pending||!!game.cursor} onClick={()=>onDebug(id as EventId)}>{Story.events[id as EventId].title}</button>)}</div>}</main>}

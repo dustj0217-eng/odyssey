@@ -1,0 +1,4 @@
+import {choicesFor,chance,abilities} from '@/lib/voyage';
+import type {GameState,StoryEvent} from '@/lib/types';
+import {Icon} from './GameUI';
+export function ChoiceList({game,event,onChoice}:{game:GameState;event:StoryEvent;onChoice:(id:string)=>void}){if(!game.pending)return null;const id=game.pending;return <>{choicesFor(game,event,id).map((c,i)=><button key={c.id} className="choice-button expanded-choice" disabled={!!c.lock} onClick={()=>onChoice(c.id)}><span className="choice-number">{String(i+1).padStart(2,'0')}</span><span className="choice-copy">{c.text}<small>{c.lock?`선택 불가 · ${c.lock}`:c.check?`${abilities[c.check.ability]} 판정${id==='calypso'&&c.id==='leave'?' · 실패 시 계약 수락':''}`:''}</small></span>{!c.lock&&c.check?<b className="choice-odds">{chance(game,c.check,id==='actionChoice'?game.cursor?.slot:undefined)}%</b>:<Icon name="arrow"/>}</button>)}</>}

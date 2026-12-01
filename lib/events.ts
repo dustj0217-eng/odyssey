@@ -26,6 +26,7 @@ const extra:Partial<Record<EventId,Extra>>={
  grant:{event:normal('지원 사업 공고','창작 지원 사업 공고를 발견했다. 신청에는 기획서와 예산표, 적지 않은 시간이 필요했다.',[ch('apply','서류를 작성한다.'),ch('skip','현재 작업을 이어간다.')]),effects:{apply:{text:'서류를 제출했다. 결과는 기대만큼 간단하지 않았다.',changes:{stress:5}},skip:{text:'공고를 닫고 작업을 계속했다.',changes:{}}}},
  oldCrew:{event:normal('오래된 연락처','예전에 함께 일하던 동료에게 메시지가 왔다. 어떻게 지내는지 묻는 짧은 문장이었다.',[ch('meet','안부를 나누고 만나기로 한다.'),ch('keep','짧게 답한다.')]),effects:{meet:{text:'서로의 근황을 들었다. 함께했던 시간이 모두 사라진 것은 아니었다.',changes:{bonds:5,stress:-6}},keep:{text:'짧은 답장을 보냈다. 지나간 시간에 대한 기억은 남았다.',changes:{stress:1}}}}
 };
+if(extra.sirens)extra.sirens.event.kind="myth";
 const senders:Partial<Record<EventId,string>>={family:'가족',familyEcho:'가족',friends:'친구',community:'인디게임 게시판',review:'게임 스토어 · 이용자',fan:'게임 팬',publisher:'퍼블리셔 · 사업 제안',latePayment:'외주 담당자',rent:'작업실 임대인',grant:'창작 지원 사업',oldCrew:'옛 동료'};
 for(const [id,sender] of Object.entries(senders)){const event=extra[id as EventId]?.event;if(event)event.sender=sender;}
 export const extraEvents=Object.fromEntries(Object.entries(extra).map(([id,v])=>[id,v.event])) as Record<Exclude<EventId,'teamConcern'|'illness'|'leaving'|'kindness'|'poseidon'|'shipwreck'|'calypso'|'calypsoThreat'>,StoryEvent>;
@@ -47,7 +48,7 @@ export function resolveExtra(s:GameState,id:EventId,choice:string){const effect=
  if(id==='grant'&&choice==='apply'){if(Math.random()<.35){changes.cash=100;text='선정 안내 메일이 도착했다. 작은 지원금이 다음 달을 가능하게 만들었다.';}else{text='선정되지 않았다는 메일이 도착했다. 정성껏 쓴 서류를 다시 닫았다.';changes.stress=9;}}
  if(id==='resurgence'){const candidates=s.catalogue.filter(g=>g.age>=3&&!g.boost);const game=candidates[Math.floor(Math.random()*candidates.length)];if(game){game.boost=choice==='patch'?240:choice==='sale'?175:95;text=`‘${game.title}’ — ${text}`;d.push('다음 월말 판매량 증가');}}
  const mapping={health:[s.player,'건강'],stress:[s.player,'스트레스'],bonds:[s.player,'인간관계'],cash:[s.companyState,'회사 자금(만원)'],savings:[s.player,'개인 저축(만원)'],buzz:[s.project,'인지도'],trust:[s.companyState,'팀 신뢰'],reputation:[s.companyState,'평판'],quality:[s.project,'품질'],bugs:[s.project,'버그 위험'],progress:[s.project,'개발 진척(%)'],autonomy:[s.project,'제작 자율성']} as const;
- for(const key of Object.keys(changes) as (keyof typeof mapping)[]){const [obj,label]=mapping[key];const target=obj as unknown as Record<string,number>;const old=target[key];target[key]=key==='cash'||key==='savings'?old+changes[key]!:Math.max(0,Math.min(100,old+changes[key]!));const delta=target[key]-old;if(delta)d.push(`${label} ${delta>0?'+':''}${delta}`);}
+ for(const key of Object.keys(changes) as (keyof typeof mapping)[]){const [obj,label]=mapping[key];const personal=key==='cash'&&s.phase!=='voyage';const target=(personal?s.player:obj) as unknown as Record<string,number>;const field=personal?'savings':key;const old=target[field];target[field]=key==='cash'||key==='savings'?old+changes[key]!:Math.max(0,Math.min(100,old+changes[key]!));const delta=target[field]-old;if(delta)d.push(`${personal?'개인 저축(만원)':label} ${delta>0?'+':''}${delta}`);}
  if(s.project.released&&s.catalogue.length){const g=s.catalogue[s.catalogue.length-1];g.quality=s.project.quality;g.buzz=s.project.buzz;g.bugs=s.project.bugs;g.autonomy=s.project.autonomy;}
  return {text,delta:d.join(' · ')};
 }

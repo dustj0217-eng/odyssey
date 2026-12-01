@@ -8,7 +8,10 @@ import { Status } from './Status';
 import { MythOverlay } from './MythOverlay';
 import { Icon, type IconName } from './GameUI';
 import { createGame, clone, loadGame, resetGame, saveGame } from '@/lib/state';
+import {fixedSlot} from '@/lib/campaign';
 import { Rules } from '@/lib/rules';
+import { phaseTitle } from '@/lib/voyage';
+import { FloatingMessages } from './FloatingMessages';
 import { Story } from '@/lib/story';
 import { stage } from '@/lib/narration';
 import { DATA } from '@/lib/data';
@@ -17,6 +20,7 @@ import type { GameState, Role, Tab, Slot, ActionId, EventId } from '@/lib/types'
 export default function GameShell(){
   const [game,setGame]=useState<GameState|null>(null);
   const [tab,setTab]=useState<Tab>('diary');
+  const [speed,setSpeed]=useState(50);
   const [ready,setReady]=useState(false);
   const [debug,setDebug]=useState(false);
   const [readThrough,setReadThrough]=useState(0);
@@ -24,6 +28,7 @@ export default function GameShell(){
 
   useEffect(()=>{
     const saved=loadGame();
+    if(saved){Rules.maybeCloseMonth(saved);saveGame(saved);}
     setGame(saved);
     setReadThrough(saved?.storyIndex??0);
     setDebug(new URLSearchParams(window.location.search).has('debug'));
@@ -97,16 +102,17 @@ export default function GameShell(){
         DATA.ACTIONS[action]?.slots ?? [];
 
       if (
-        week < s.week ||
+        week < s.week || fixedSlot(s,week,slot) || s.phase==='drift' ||
         week >= 4 ||
         s.pending ||
+        s.cursor ||
         s.ending ||
         !allowedSlots.includes(slot)
       ) {
         return false;
       }
-      if(s.phase==='calypso' && (slot==='day'||!['rest','study','develop','polish','fix'].includes(action)))return false;
-      if(s.phase==='voyage'&&action==='job')return false;
+      if(s.phase==='employed' && slot==='day')return false;
+      if(s.phase!=='employed'&&action==='job')return false;
       s.schedule[week][slot]=action;return true;
     });
   }
@@ -138,12 +144,13 @@ export default function GameShell(){
   function changeTab(next:Tab){if(next===tab)return;if(game&&next!=='diary')markRead(game.storyIndex);setTab(next);if(next!=='diary')window.scrollTo({top:0});}
   if(!ready)return <div className="loading-screen">항해 일지를 펼치는 중…</div>;
   if(!game)return <div className="app-shell"><StartScreen onStart={start}/></div>;
-  const active=game.companyState.team.filter(t=>t.active).length;
+  const prior=tab==='diary'&&readThrough<game.storyIndex?game.log.findLast(e=>e.id<=readThrough&&e.hud)?.hud:undefined;
+  const hud=prior??{health:game.player.health,stress:game.player.stress,cash:game.companyState.cash,savings:game.player.savings,progress:game.project.progress,stage:stage(game.project)};
   return <div className="app-shell">
     <header className="header">
       <div className="header-row">
         <span className="brand">
-          {game.company}
+          {game.phase==='voyage'?game.company:phaseTitle[game.phase]}
         </span>
         <span className="header-right">
           {Story.date(game)}{game.week?` · ${game.week}주차`:''}
@@ -152,43 +159,44 @@ export default function GameShell(){
       <div className="mini-stats">
         <div className="hud-stat tone-health">
           <Icon name="heart"/>
-          <b>{game.player.health}</b>
+          <b>{hud.health}</b>
           <span>건강</span>
         </div>
         <div className="hud-stat tone-stress">
           <Icon name="stress"/>
-          <b>{game.player.stress}</b>
+          <b>{hud.stress}</b>
           <span>스트레스</span>
         </div>
         <div className="hud-stat tone-money">
           <Icon name="wallet"/>
-          <b>{Math.round(game.companyState.cash).toLocaleString('ko-KR')}만</b>
+          <b>{Math.round(hud.cash).toLocaleString('ko-KR')}만</b>
           <span>회사 자금</span>
         </div>
         <div className="hud-stat tone-team">
-          <Icon name="team"/>
-          <b>{active}명</b>
-          <span>동료</span>
+          <Icon name="wallet"/>
+          <b>{Math.round(hud.savings).toLocaleString('ko-KR')}만</b>
+          <span>개인 저축</span>
         </div>
       </div>
-      <div className="hud-project"><span>{stage(game.project)}</span><div className="hud-progress"><i style={{width:`${game.project.progress}%`}}/></div><b>{game.project.progress}%</b></div>
+      <div className="hud-project"><span>{hud.stage}</span><div className="hud-progress"><i style={{width:`${hud.progress}%`}}/></div><b>{hud.progress}%</b></div>
     </header>
     {tab==='diary'?<Diary game={game} readThrough={readThrough} onRead={markRead} onPlan={()=>changeTab('planner')} onChoice={choice=>change(s=>Rules.choose(s,choice),'diary')}
       onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
-      onExport={exportText} onReset={reset}/>:
+      onExport={exportText} onReset={reset} speed={speed} onSpeed={setSpeed} onRelease={()=>change(Rules.release,'diary')}/>:
     tab==='planner'?<Planner game={game} onSchedule={setSchedule}
       onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
-      onShowDiary={()=>changeTab('diary')}/>:
+      onShowDiary={()=>changeTab('diary')} onPreset={preset=>change(s=>{if(s.pending||s.ending||s.cursor)return false;for(let i=s.week;i<4;i++)for(const slot of ['day','night'] as Slot[])if(!fixedSlot(s,i,slot)&&s.phase!=='drift')s.schedule[i][slot]=preset[i][slot];return true;})}/>:
     tab==='messages'?<Messages game={game} onDiary={()=>changeTab('diary')}/>:<Status game={game} debug={debug} onTransfer={()=>change(Rules.transfer,'diary')}
       onRecruit={()=>change(Rules.recruit,'diary')} onRelease={()=>change(Rules.release,'diary')}
-      onNewProject={newProject} onLeaveCalypso={()=>change(Rules.leaveCalypso,'diary')}
+      onNewProject={newProject} onSolo={()=>change(Rules.goSolo,'diary')} onJob={()=>change(Rules.searchJob,'diary')} onFinish={()=>change(Rules.finishVoyage,'diary')} onAnnounce={()=>change(Rules.announce,'diary')} onLeaveCalypso={()=>change(Rules.leaveCalypso,'diary')}
       onReset={reset} onExport={exportText} onDebug={(id:EventId)=>change(s=>Rules.openEvent(s,id),'diary')}/>}
     <nav className="bottom-nav" aria-label="게임 메뉴">
-      {([['diary','book','일지'],['planner','calendar','일정'],['messages','mail','연락함'],['status','person','상태 / 경영']] as [Tab,IconName,string][]).map(([id,icon,label])=><button
+      {([['diary','book','일지'],['planner','calendar','일정'],['status','person','상태']] as [Tab,IconName,string][]).map(([id,icon,label])=><button
         key={id} className={`nav-btn ${tab===id?'active':''}`} onClick={()=>changeTab(id)} aria-current={tab===id?'page':undefined}>
         <Icon name={icon} className="nav-icon"/><span>{label}</span>
       </button>)}
     </nav>
-    <MythOverlay eventId={readThrough>=game.storyIndex?game.pending:null} onChoose={choice=>change(s=>Rules.choose(s,choice),'diary')}/>
+    {!game.ending&&<FloatingMessages game={game} onRead={id=>change(s=>{const sender=id!==null&&id<0?s.voyage.messages.find(m=>m.id===-id)?.from.split(' · ')[0]:undefined;s.voyage.messages.forEach(m=>{if(id===null||m.id===id||sender&&m.from.split(' · ')[0]===sender)m.read=true});return true;})}/>}
+    <MythOverlay game={game} eventId={readThrough>=game.storyIndex?game.pending:null} onChoose={choice=>change(s=>Rules.choose(s,choice),'diary')}/>
   </div>;
 }

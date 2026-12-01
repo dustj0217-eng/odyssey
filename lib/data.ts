@@ -8,9 +8,9 @@ export const DATA = {
     fix: {label:'QA / 버그 수정', slots:['day','night'], hint:'테스트와 오류 수정에 집중합니다. 버그 위험을 줄이고 품질을 높입니다.'},
     freelance: {label:'외주 작업', slots:['day','night'], hint:'개인 수입. 실력과 마감에 영향을 받습니다.'},
     marketing: {label:'홍보 / 소통', slots:['day','night'], hint:'회사 돈을 사용해 인지도를 높입니다.'},
-    study: {label:'공부 / 연습', slots:['day','night'], hint:'주력 능력(개발·아트·경영)을 천천히 쌓습니다.'},
+    study: {label:'공부 / 연습', slots:['day','night'], hint:'지능·통찰력·창의성을 천천히 쌓습니다.'},
     rest: {label:'휴식 / 생활', slots:['day','night'], hint:'건강과 인간관계를 돌봅니다.'},
-    job: {label:'회사 근무', slots:['day'], hint:'칼립소의 회사에서 업무를 수행합니다.'}
+    job: {label:'회사 근무', slots:['day'], hint:'부업을 허용하는 회사에서 업무를 수행합니다.'}
   } satisfies Record<ActionId, {label:string; slots:Slot[]; hint:string}>,
   DEFAULT_SCHEDULE: [
     {day:'develop',night:'rest'},
