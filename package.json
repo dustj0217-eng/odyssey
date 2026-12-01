@@ -1,25 +1,8 @@
 {
-  "name": "ithaca-studio",
-  "version": "0.1.0",
+  "name": "21st-century-odyssey",
+  "version": "0.4.1",
   "private": true,
-  "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "next": "15.5.29",
-    "react": "19.1.1",
-    "react-dom": "19.1.1"
-  },
-  "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.3",
-    "@types/node": "^22.15.30",
-    "@types/react": "^19.1.10",
-    "@types/react-dom": "^19.1.7",
-    "postcss": "^8.5.31",
-    "tailwindcss": "^4.3.3",
-    "typescript": "^5.9.2"
-  }
+  "scripts": {"dev":"next dev", "build":"next build", "start":"next start", "typecheck":"tsc --noEmit", "test:rules":"tsc --strict --target ES2022 --module commonjs --outDir .test-build lib/*.ts && node tests/rules.cjs"},
+  "dependencies": {"next":"^15.5.0","react":"^19.0.0","react-dom":"^19.0.0"},
+  "devDependencies": {"typescript":"^5.7.0","@types/node":"^22.0.0","@types/react":"^19.0.0","@types/react-dom":"^19.0.0"}
 }

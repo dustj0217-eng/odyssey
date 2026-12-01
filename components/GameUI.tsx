@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 
-export type IconName = 'book'|'calendar'|'person'|'heart'|'stress'|'wallet'|'team'|'sun'|'moon'|'code'|'art'|'plan'|'rest'|'study'|'work'|'arrow'|'check'|'star'|'bug';
+export type IconName = 'book'|'calendar'|'person'|'heart'|'stress'|'wallet'|'team'|'sun'|'moon'|'code'|'art'|'plan'|'rest'|'study'|'work'|'arrow'|'check'|'star'|'bug'|'mail';
 const paths: Record<IconName, ReactNode> = {
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></>,
   book: <><path d="M12 5v15M3 4h5a4 4 0 0 1 4 3 4 4 0 0 1 4-3h5v15h-5a4 4 0 0 0-4 2 4 4 0 0 0-4-2H3z"/><path d="M6 9h3m-3 4h3m6-4h3m-3 4h3"/></>,
   calendar: <><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M7 3v4m10-4v4M3 10h18m-13 4h1m6 0h1m-8 3h1m6 0h1"/></>,
   person: <><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/></>,
@@ -26,7 +27,7 @@ export function Icon({name,className=''}:{name:IconName;className?:string}) {
   return <svg className={`game-icon ${className}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">{paths[name]}</svg>;
 }
 export function actionIcon(id:string):IconName {
-  if(id==='develop')return 'code'; if(id==='study')return 'study'; if(id==='rest')return 'rest';
+  if(id==='develop')return 'code'; if(id==='polish')return 'star'; if(id==='fix')return 'bug'; if(id==='study')return 'study'; if(id==='rest')return 'rest';
   if(id==='job'||id==='freelance'||id==='outsource')return 'work';
   if(id==='social')return 'team'; return 'plan';
 }

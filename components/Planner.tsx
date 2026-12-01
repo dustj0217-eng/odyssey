@@ -20,7 +20,7 @@ export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary}:Prop
     return ACTION_IDS.filter(id=>{
       const allowedSlots: readonly Slot[] = DATA.ACTIONS[id].slots;
       return allowedSlots.includes(slot) &&
-        (game.phase==='calypso'?id==='job'||id==='rest'||id==='study'||id==='develop':id!=='job');
+        (game.phase==='calypso'?id==='job'||id==='rest'||id==='study'||id==='develop'||id==='polish'||id==='fix':id!=='job');
     });
   }
   return <main className="container">
@@ -31,6 +31,7 @@ export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary}:Prop
         아직 진행하지 않은 주의 계획은 바꿀 수 있습니다.
       </p>
     </div>
+    <details className="panel action-guide" open={game.history.turns===0?true:undefined}><summary>행동 설명 · 처음이라면 읽어 주세요</summary>{ACTION_IDS.filter(id=>id!=='job'||game.phase==='calypso').map(id=><p key={id}><b>{DATA.ACTIONS[id].label}</b> — {DATA.ACTIONS[id].hint}</p>)}</details>
     <div className="schedule-board">
       <div className="schedule-head">
         <span>주차</span><span><Icon name="sun"/>낮</span><span><Icon name="moon"/>밤</span>
@@ -45,14 +46,14 @@ export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary}:Prop
           })}
         </div>
         {editing?.week===i&&!locked&&i>=game.week&&!(game.phase==='calypso'&&editing.slot==='day')&&<div className="action-picker"><div className="picker-heading">{i+1}주차 · {editing.slot==='day'?'낮':'밤'} 행동 선택</div><div className="action-grid">
-          {options(editing.slot).map(id=><button key={id} type="button" className="action-tile" data-action={id} aria-pressed={week[editing.slot]===id} onClick={()=>{onSchedule(i,editing.slot,id);setEditing(null);}}><Icon name={actionIcon(id)}/><span>{DATA.ACTIONS[id].label}</span>{week[editing.slot]===id&&<Icon name="check" className="selected-check"/>}</button>)}
+          {options(editing.slot).map(id=><button key={id} type="button" className="action-tile" data-action={id} aria-pressed={week[editing.slot]===id} onClick={()=>{onSchedule(i,editing.slot,id);setEditing(null);}}><Icon name={actionIcon(id)}/><span>{DATA.ACTIONS[id].label}<small className="action-hint">{DATA.ACTIONS[id].hint}</small></span>{week[editing.slot]===id&&<Icon name="check" className="selected-check"/>}</button>)}
         </div></div>}
       </section>)}
     </div>
     <div className="panel"><h3>이번 달의 여유</h3><p>{risk}</p><hr/>
       <p>
-        <b>현재 개발 실력 {game.player.skill}</b> · 
-        외주는 실력, 피로, 주사위의 영향을 받습니다. 돈이 필요하다고 무조건 성공하지는 않습니다.
+        <b>현재 주력 능력 {game.role==='artist'?game.player.art:game.role==='planner'?game.player.business:game.player.skill}</b> · 
+        외주는 주력 능력, 피로, 주사위의 영향을 받습니다. 돈이 필요하다고 무조건 성공하지는 않습니다.
       </p>
     </div>
     {game.pending?<p className="notice">

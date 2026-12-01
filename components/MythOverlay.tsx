@@ -17,7 +17,7 @@ export function MythOverlay({eventId,onChoose}:{eventId:EventId|null;onChoose:(i
         {event.title}
       </h2>
       <p className="myth-text">
-        {event.body}
+        {'당신의 선택이 다음 항로를 결정합니다.'}
       </p>
       {event.choices.map((choice,index)=><button key={choice.id} className="choice-button" onClick={()=>onChoose(choice.id)}><span className="choice-number">{String(index+1).padStart(2,'0')}</span><span>{choice.text}</span><Icon name="arrow"/></button>)}
     </section>

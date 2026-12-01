@@ -1,7 +1,5 @@
 node_modules/
 .next/
-out/
-.env*
-!.env.example
+.test-build/
 *.tsbuildinfo
-.DS_Store
+.env*
