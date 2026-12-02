@@ -1,3 +1,4 @@
+import {person,company} from './company';
 import type {GameState} from './types';
 export function epilogue(s:GameState):string[]{const p=s.player,v=s.voyage,works=s.catalogue.length,first=s.history.projects[0]?.title??s.game;
  const ending=s.ending;const personal:string[]=[];
@@ -8,6 +9,8 @@ export function epilogue(s:GameState):string[]{const p=s.player,v=s.voyage,works
  else if(ending==='harbor')personal.push('작은 책상에서 새 프로젝트의 빈 화면을 열었다. 이제는 게임의 규모를 정할 때 무엇을 더 넣을지보다 자신이 감당할 수 있는 것이 무엇인지를 먼저 생각했다. 이전에는 그것을 패배라고 생각했을지도 모른다.','매달의 생활을 유지할 수 있었고, 자신이 만들고 싶은 작품에도 시간을 쓸 수 있었다. 엄청난 성공은 아니었다. 그러나 다음 달에도 작업할 수 있다는 사실이 생각보다 소중했다.');
  else if(ending==='ithaca')personal.push('한때 회사의 생존만을 생각했던 달이 있었다. 이제는 다음 작품을 어떻게 만들지 이야기할 시간이 생겼다. 급여일과 운영비를 확인한 뒤 작업 목록을 펼쳤다. 숫자만 바라보는 하루가 조금씩 줄어들었다.','처음 창업하던 날을 떠올렸다. 그날에는 이런 삶이 얼마나 많은 타협과 우연, 다른 사람들의 시간 위에 세워지는지 알지 못했다. 이제는 무언가를 이루었다고 말할 수 있을 것 같았다.');
  else return ['기록은 여기까지 남아 있었다.'];
+ if(s.phase==='voyage'&&company(s).office==='home')personal.push('작업실을 정리한 뒤에도 회사 이름은 남아 있었다. 집에서 혼자 작업을 시작하는 아침에는 더 이상 다른 사람의 급여를 계산하지 않았다. 작은 규모로도 만들고 싶은 세계를 완성할 수 있다는 것을 배웠다.');
+ for(const c of s.companyState.team){const info=person(c);personal.push(`${c.name}과 함께한 시간은 ${(info.left??s.history.turns)-info.joined}주였다. ${info.works.length?`함께 작업한 작품은 ${info.works.join(', ')}이었다. `:''}${c.active?'마지막까지 함께한 사람이었다.':'이제는 각자 다른 곳에서 살아갈 것이다.'}`);}
  personal.push(`항해는 ${s.history.turns}주 동안 이어졌다. 처음 바라던 작품의 이름은 ‘${first}’이었다. ${works?`${works}개의 작품을 세상에 내놓았다. 그중 누군가가 아직 플레이하는 작품도 있을 것이다.`:'작품을 세상에 내놓지는 못했다. 그래도 그 작업에 보냈던 시간까지 없어지는 것은 아니었다.'}`);
  if(v.bills.length)personal.push('아직 정리해야 할 비용과 약속은 남아 있었다. 오늘로 끝난 것은 항해의 기록이지, 현실의 모든 일이 아니었다.');
  if(p.family>=65||p.friends>=65)personal.push('오랜만에 안부를 전할 사람이 떠올랐다. 게임이나 회사에 관한 설명부터 시작하지 않아도 되는 대화가 하고 싶었다.');

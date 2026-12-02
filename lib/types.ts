@@ -1,14 +1,15 @@
+import type {Company,Person} from './company';
 import type {Idea,Market} from './planning';
 import type {Narrative} from './mythos';
 import type {Economy} from './economy';
 export type ActionId = 'develop' | 'polish' | 'fix' | 'freelance' | 'marketing' | 'study' | 'rest' | 'job';
 export type Slot = 'day' | 'night';
 export type Role = 'programmer' | 'artist' | 'planner';
-export type EventId = 'incident' | 'launch' | 'sale' | 'crisis' | 'finalRoute' | 'deadline' | 'contract' | 'penelope' | 'nausicaa' | 'scylla' | 'charybdis' | 'lotus' | 'polyphemus' | 'aeolus' | 'jobSearch' | 'actionChoice' |  'teamConcern' | 'illness' | 'leaving' | 'kindness' | 'poseidon' | 'shipwreck' | 'calypso' | 'calypsoThreat' | 'hospital' | 'burnout' | 'family' | 'friends' | 'familyEcho' | 'community' | 'review' | 'fan' | 'publisher' | 'resurgence' | 'helios' | 'circe' | 'jobDoubt' | 'latePayment' | 'rent' | 'grant' | 'oldCrew' | 'firstImpression' | 'sirens' | 'qaWarning' | 'reviewPreview' | 'previewEcho';
+export type EventId = 'hireReview' | 'officeMove' | 'staffExit' | 'incident' | 'launch' | 'sale' | 'crisis' | 'finalRoute' | 'deadline' | 'contract' | 'penelope' | 'nausicaa' | 'scylla' | 'charybdis' | 'lotus' | 'polyphemus' | 'aeolus' | 'jobSearch' | 'actionChoice' |  'teamConcern' | 'illness' | 'leaving' | 'kindness' | 'poseidon' | 'shipwreck' | 'calypso' | 'calypsoThreat' | 'hospital' | 'burnout' | 'family' | 'friends' | 'familyEcho' | 'community' | 'review' | 'fan' | 'publisher' | 'resurgence' | 'helios' | 'circe' | 'jobDoubt' | 'latePayment' | 'rent' | 'grant' | 'oldCrew' | 'firstImpression' | 'sirens' | 'qaWarning' | 'reviewPreview' | 'previewEcho';
 export type CardId = 'poseidon' | 'helios' | 'circe' | 'shipwreck' | 'calypso' | 'nausicaa' | 'lotus' | 'sirens' | 'scylla' | 'charybdis' | 'penelope' | 'polyphemus' | 'aeolus';
-export type Tab = 'diary' | 'planner' | 'messages' | 'status';
+export type Tab = 'diary' | 'planner' | 'messages' | 'status' | 'company';
 export interface WeekSchedule { day: ActionId; night: ActionId }
-export interface Crew { id: string; name: string; role: string; morale: number; active: boolean }
+export interface Crew { person?:Person; id: string; name: string; role: string; morale: number; active: boolean }
 export interface DiaryEntry {
   id: number;
   hud?: {health:number;stress:number;cash:number;savings:number;progress:number;stage:string};
@@ -32,6 +33,7 @@ export interface StoryEvent {
 }
 export interface GameState {
   version: 3;
+  company90?:Company;
   narrative: Narrative;
   planning?: {phase:"intro"|"choose"|"start"; first:boolean; ideas:Idea[]; rerolls:number};
   market85?: Record<string,Market>;

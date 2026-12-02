@@ -1,3 +1,4 @@
+import {company as initializeCompany} from './company';
 import {initialMarket} from './planning';
 import {freshNarrative,remember} from './mythos';
 import {freshEconomy} from './economy';
@@ -8,7 +9,7 @@ import type { GameState, Role } from './types';
 export function clone<T>(value: T): T { return JSON.parse(JSON.stringify(value)) as T; }
 export function createGame(company='작은별 스튜디오',game='별을 건너는 밤',role: Role='programmer',genre='스토리 게임'): GameState {
   const title=game.trim().slice(0,28)||'별을 건너는 밤';
-  return {
+  const s:GameState={
     version:3, market85:initialMarket(), narrative:freshNarrative(), company:company.trim().slice(0,28)||'작은별 스튜디오', game:title, role,
     year:1, month:3, week:0, phase:'voyage', schedule:clone(DATA.DEFAULT_SCHEDULE),
     player:{health:88,stress:16,skill:role==='programmer'?55:role==='artist'?36:43,
@@ -19,6 +20,7 @@ export function createGame(company='작은별 스튜디오',game='별을 건너�
     voyage:defaultVoyage(),economy:freshEconomy(),campaign:freshCampaign(),cursor:null,flags:{},log:[],pending:null,myth:null,storyIndex:0,ending:null,
     history:{projects:[{title,genre,released:false}],turns:0,rollCount:0},catalogue:[]
   };
+  initializeCompany(s);return s;
 }
 // v0.4 저장을 보존하고 새 필드만 보완합니다.
 export function migrateGame(s:GameState):GameState {
@@ -42,6 +44,7 @@ export function migrateGame(s:GameState):GameState {
   s.project.autonomy ??= s.flags.publisherProject===s.history.projects.length?82:100;
   if(s.flags.publisherProject!==undefined)s.flags.publisherRate??=.25;
   if(legacyNarrative&&s.pending&&s.myth&&!s.economy.mythRevealed){s.narrative.legacyReveal=true;}
+  initializeCompany(s);
   return s;
 }
 export function loadGame(): GameState|null {

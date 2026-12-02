@@ -1,5 +1,5 @@
 
-> 21st-century-odyssey@0.7.0 test:rules
+> 21st-century-odyssey@0.9.0 test:rules
 > tsc --strict --target ES2022 --module commonjs --outDir .test-build lib/*.ts && node tests/rules.cjs
 
 PASS day/night stages independently and persisted cursor
@@ -39,3 +39,27 @@ PASS partial-month payroll is retained on employee departure
 Complete: 32 test groups passed
 PASS development choices match stage and stay stable across save
 Extended: 33 test groups passed
+PASS discovery type: ordinary story before reveal
+PASS choice reveal persists and cannot advance until shown; sacrifice selects Scylla
+PASS Polyphemus choice schedules causal Poseidon eligibility
+PASS profile only revealed cards, no duplicate archive or memories
+PASS legacy unrevealed myth still displays its body
+Mythos: 38 test groups passed
+PASS three planning candidates persist, explicit intro and start gates
+PASS failed freelance still earns contracted payment or receivable
+PASS Aeolus only revealed if final contract lost
+PASS wreck reprieve lasts four weeks and final acceptance is explicit
+PASS market changes monthly and affects sales multiplier
+v0.8.5: 43 test groups passed
+PASS v0.9: hire is delayed, saved, and requires opening applications
+PASS v0.9: explicit hiring gate, stable candidates, individual costs
+PASS v0.9: each employee gets pay, departure only settles own balance
+PASS v0.9: home office after last employee departure preserves company and project
+PASS v0.9: assignment applies on month boundary and has distinct effects
+PASS v0.9: external capacity shared and work failure retains contractual payment
+PASS v0.9: voluntary refusal and avoidance never unlock cards
+PASS v0.9: acceptance triggers actual Circe transformation after time, not on signature
+PASS v0.9: refusing Calypso and Nausicaa keeps both cards locked, route still works
+PASS v0.9: actual employee names and trust affect event and Scylla sacrifice
+PASS v0.9: old save with aggregate accrued payroll migrates without losing amount
+v0.9.0: 54 test groups passed

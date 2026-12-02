@@ -7,6 +7,7 @@ import { StartScreen } from './StartScreen';
 import { Diary } from './Diary';
 import { Messages } from './Messages';
 import { Planner } from './Planner';
+import { Company } from './Company';
 import { Status } from './Status';
 import { MythOverlay } from './MythOverlay';
 import { Icon, type IconName } from './GameUI';
@@ -202,13 +203,13 @@ export default function GameShell(){
     tab==='planner'?<Planner game={game} onSchedule={setSchedule}
       onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
       onShowDiary={()=>changeTab('diary')} onPreset={preset=>change(s=>{if(s.pending||s.narrative.postCard||s.planning||s.ending||s.cursor)return false;for(let i=s.week;i<4;i++)for(const slot of ['day','night'] as Slot[])if(!fixedSlot(s,i,slot)&&s.phase!=='drift')s.schedule[i][slot]=preset[i][slot];return true;})}/>:
-    tab==='messages'?<Messages game={game} onDiary={()=>changeTab('diary')}/>:<Status game={game} debug={debug} onTransfer={()=>change(Rules.transfer,'diary')}
+    tab==='company'?<Company game={game} onHire={()=>change(Rules.recruit,'diary')} onMove={o=>change(s=>Rules.requestMove(s,o),'diary')} onExit={id=>change(s=>Rules.requestExit(s,id),'diary')} onAssign={(id,t)=>change(s=>Rules.assign(s,id,t))} onTalk={id=>change(s=>Rules.talk(s,id),'diary')} onRaise={id=>change(s=>Rules.raise(s,id),'diary')}/>:tab==='messages'?<Messages game={game} onDiary={()=>changeTab('diary')}/>:<Status game={game} debug={debug} onTransfer={()=>change(Rules.transfer,'diary')}
       onFreelanceAccount={owner=>change(s=>{if(s.pending||s.cursor||s.ending||s.phase!=='voyage')return false;s.economy.freelanceAccount=owner;return true;})} onDraw={()=>change(Rules.drawOwner,'diary')} onRecruit={()=>change(Rules.recruit,'diary')} onRelease={()=>change(Rules.requestRelease,'diary')}
       onNewProject={newProject} onSolo={()=>change(Rules.goSolo,'diary')} onJob={()=>change(Rules.searchJob,'diary')} onFinish={()=>change(Rules.finishVoyage,'diary')} onAnnounce={()=>change(Rules.announce,'diary')} onLeaveCalypso={()=>change(Rules.leaveCalypso,'diary')}
       onReset={reset} onExport={exportText} onDebug={(id:EventId)=>change(s=>Rules.openEvent(s,id),'diary')}/>}
     {warning&&<p role="alert">영구 기록 저장 공간이 부족합니다. 일지를 내보내 주세요.</p>}
     <nav className="bottom-nav" aria-label="게임 메뉴">
-      {([['diary','book','일지'],['planner','calendar','일정'],['status','person','상태']] as [Tab,IconName,string][]).map(([id,icon,label])=><button
+      {([['diary','book','일지'],['planner','calendar','일정'],['status','person','상태'],['company','team','회사']] as [Tab,IconName,string][]).map(([id,icon,label])=><button
         key={id} className={`nav-btn ${tab===id?'active':''}`} onClick={()=>changeTab(id)} aria-current={tab===id?'page':undefined}>
         <Icon name={icon} className="nav-icon"/><span>{label}</span>
       </button>)}
