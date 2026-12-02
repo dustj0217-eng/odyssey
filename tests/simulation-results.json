@@ -1,0 +1,164 @@
+[
+  {
+    "policy": "development",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 13.6,
+    "crisis": 122,
+    "avgCrisisWeek": 51.3,
+    "wreck": 112,
+    "avgWreckWeek": 85.8,
+    "crewLeft": 125,
+    "avgWorks": 3.9,
+    "fourPlus": 69,
+    "avgMaxDebt": 1656.9,
+    "avgStorms": 3.9,
+    "ends": {
+      "calypso": 50,
+      "harbor": 62,
+      "ongoing": 13
+    }
+  },
+  {
+    "policy": "freelance",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 44.5,
+    "crisis": 123,
+    "avgCrisisWeek": 64.4,
+    "wreck": 0,
+    "avgWreckWeek": null,
+    "crewLeft": 125,
+    "avgWorks": 1.5,
+    "fourPlus": 0,
+    "avgMaxDebt": 83.4,
+    "avgStorms": 8.7,
+    "ends": {
+      "ongoing": 125
+    }
+  },
+  {
+    "policy": "balanced",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 18.9,
+    "crisis": 125,
+    "avgCrisisWeek": 52.4,
+    "wreck": 58,
+    "avgWreckWeek": 99.7,
+    "crewLeft": 125,
+    "avgWorks": 3.3,
+    "fourPlus": 63,
+    "avgMaxDebt": 474.6,
+    "avgStorms": 6.4,
+    "ends": {
+      "harbor": 40,
+      "ongoing": 59,
+      "ithaca": 9,
+      "calypso": 17
+    }
+  },
+  {
+    "policy": "overwork",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 19.5,
+    "crisis": 65,
+    "avgCrisisWeek": 99.5,
+    "wreck": 21,
+    "avgWreckWeek": 131.4,
+    "crewLeft": 125,
+    "avgWorks": 4.1,
+    "fourPlus": 101,
+    "avgMaxDebt": 1323.9,
+    "avgStorms": 9,
+    "ends": {
+      "ongoing": 106,
+      "calypso": 19
+    }
+  },
+  {
+    "policy": "frugal",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 17.3,
+    "crisis": 125,
+    "avgCrisisWeek": 49.1,
+    "wreck": 101,
+    "avgWreckWeek": 92.1,
+    "crewLeft": 125,
+    "avgWorks": 3,
+    "fourPlus": 32,
+    "avgMaxDebt": 861.3,
+    "avgStorms": 4.2,
+    "ends": {
+      "ongoing": 25,
+      "harbor": 73,
+      "calypso": 26,
+      "ithaca": 1
+    }
+  },
+  {
+    "policy": "grant",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 18.8,
+    "crisis": 125,
+    "avgCrisisWeek": 52.4,
+    "wreck": 107,
+    "avgWreckWeek": 87.8,
+    "crewLeft": 125,
+    "avgWorks": 2.7,
+    "fourPlus": 23,
+    "avgMaxDebt": 925.8,
+    "avgStorms": 3.8,
+    "ends": {
+      "harbor": 75,
+      "calypso": 32,
+      "ongoing": 17,
+      "ithaca": 1
+    }
+  },
+  {
+    "policy": "catalogue",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 14.3,
+    "crisis": 125,
+    "avgCrisisWeek": 49.2,
+    "wreck": 112,
+    "avgWreckWeek": 87.2,
+    "crewLeft": 125,
+    "avgWorks": 2.9,
+    "fourPlus": 22,
+    "avgMaxDebt": 909.1,
+    "avgStorms": 3.5,
+    "ends": {
+      "harbor": 73,
+      "calypso": 38,
+      "ongoing": 12,
+      "ithaca": 2
+    }
+  },
+  {
+    "policy": "adaptive",
+    "n": 125,
+    "firstRelease": 125,
+    "avgFirstWeek": 21.6,
+    "crisis": 125,
+    "avgCrisisWeek": 76.7,
+    "wreck": 22,
+    "avgWreckWeek": 116.4,
+    "crewLeft": 125,
+    "avgWorks": 3.1,
+    "fourPlus": 26,
+    "avgMaxDebt": 525.3,
+    "avgStorms": 8.3,
+    "ends": {
+      "ongoing": 102,
+      "ithaca": 1,
+      "calypso": 8,
+      "harbor": 14
+    }
+  }
+]

@@ -1,3 +1,5 @@
+import {Planning} from './Planning';
+import {ReleaseSetup} from './ReleaseSetup';
 import { useEffect, useState } from 'react';
 import { Icon } from './GameUI';
 import { actionEvent, endingTitles, phaseTitle } from '@/lib/voyage';
@@ -7,6 +9,7 @@ import type { GameState, DiaryEntry, CheckResult } from '@/lib/types';
 
 interface Props {
   game: GameState; readThrough:number; onRead:(id:number)=>void;
+  onCard:()=>void; onEnding:()=>void; onPlanningOpen:()=>void; onPlanningReroll:()=>void; onPlanningSelect:(i:number,title:string)=>void; onPlanningStart:()=>void;
   onChoice:(choice:string)=>void; onAdvance:()=>void; onNextMonth:()=>void; onExport:()=>void; onReset:()=>void; onPlan:()=>void; speed:number; onSpeed:(n:number)=>void; onRelease:()=>void;
 }
 function Roll({check}:{check:CheckResult}){
@@ -17,7 +20,7 @@ function Roll({check}:{check:CheckResult}){
     <div><strong>{label} 판정 {check.outcome==='critical'?'대성공':check.outcome==='fumble'?'대실패':success?'성공':'실패'}</strong><details className="roll-math"><summary>판정 상세</summary>D20 {die} + 능력 {bonus}{fatigue?` − 피로 ${fatigue}`:''}{nightPenalty?` − 야간 ${nightPenalty}`:''} = {total} / 난이도 {difficulty}{natural}</details></div>
   </div>;
 }
-function visibleDelta(delta:string){return delta.split(' · ').filter(d=>/^(건강|스트레스|개발 진척|진척|개인 저축|회사 자금|회사 잔고|출시 판매|회사 매출|개인 매출|회사 고정비|개인 개발 비용|생활비 청구|출시작 매출|미납 내역|팀원 |채용 비용|현재 작품 매출|퇴사 보류)/.test(d)).slice(0,4);}
+function visibleDelta(delta:string){return delta.split(' · ').filter(d=>/^(건강|스트레스|개발 진척|진척|개인 저축|회사 자금|회사 잔고|출시 판매|회사 매출|개인 매출|회사 고정비|개인 개발 비용|생활비 청구|회사 비용|개인 비용|정산 입금|판매 정산 입금|신규 판매 정산 예정|정산 예정|출시작 매출|미납 내역|팀원 |채용 비용|현재 작품 매출|퇴사 보류)/.test(d)).slice(0,4);}
 function Entry({entry,characters=Infinity,showCheck=true,complete=true}: {entry:DiaryEntry;characters?:number;showCheck?:boolean;complete?:boolean}) {
   let remaining=characters;
   const paragraphs=entry.body.map(p=>{const chars=Array.from(p);const text=chars.slice(0,Math.max(0,remaining)).join('');remaining-=chars.length;return text});
@@ -34,7 +37,7 @@ function Entry({entry,characters=Infinity,showCheck=true,complete=true}: {entry:
     {complete&&entry.delta&&visibleDelta(entry.delta).length>0 && <div className="delta action-delta">{visibleDelta(entry.delta).map((d,i)=><span key={i} className={['스트레스','피로','고립감','기술 부채','버그 위험'].some(k=>d.includes(k))?(d.includes('+')?'delta-bad':'delta-good'):d.includes('버그 위험')?(d.includes('+')?'delta-bad':'delta-good'):d.includes('+')?'delta-good':d.includes('−')||/ -\d/.test(d)?'delta-bad':''}>{d}</span>)}</div>}
   </article>
 }
-export function Diary({game,readThrough,onRead,onChoice,onAdvance,onNextMonth,onExport,onReset,onPlan,speed,onSpeed,onRelease}:Props){
+export function Diary({game,readThrough,onRead,onChoice,onAdvance,onNextMonth,onExport,onReset,onPlan,speed,onSpeed,onRelease,onCard,onEnding,onPlanningOpen,onPlanningReroll,onPlanningSelect,onPlanningStart}:Props){
   const pending=game.pending?Story.eventFor(game,game.pending):null;
   let start=game.log.length;
   const last=game.log[game.log.length-1];
@@ -56,15 +59,16 @@ export function Diary({game,readThrough,onRead,onChoice,onAdvance,onNextMonth,on
     return ()=>window.clearInterval(timer);
   },[active?.id,onRead,last?.id,speed]);
   useEffect(()=>{if(active&&visible>=length&&ticks>=checkDelay+2)onRead(active.id)},[active?.id,visible,length,ticks,checkDelay,onRead]);
-  const reveal=()=>{if(typing&&last)onRead(last.id)};
+  const reveal=()=>{if(typing&&active)onRead(active.id)};
   return <main className="container diary-screen">
     <div className="page-intro"><h1 className="section-title">{game.company}의 기록</h1><div className="hint">{game.game} · {game.ending?'항해 종료':phaseTitle[game.phase]}</div><label className="speed-control">타이핑 <select value={speed} onChange={e=>onSpeed(Number(e.target.value))}><option value={85}>느리게</option><option value={50}>보통</option><option value={25}>빠르게</option><option value={0}>즉시</option></select></label></div>
     {past.length>0&&<details className="archive" key={game.log.length}><summary><Icon name="book"/>이전 기록 <span>{past.length}개</span></summary><div>{past.map(entry=><Entry key={entry.id} entry={entry}/>)}</div></details>}
     <div id="current-chapter" onClick={typing?reveal:undefined} className={typing?'is-typing':''}>
       <div id="diary-entries">{current.filter(entry=>!active||entry.id<=active.id).map(entry=><Entry key={entry.id} entry={entry} characters={entry.id===active?.id?visible:Infinity} showCheck={entry.id!==active?.id||visible>=Array.from(entry.body[0]??'').length} complete={entry.id!==active?.id}/>)}</div>
-      {typing?<button type="button" className="button ghost full typing-skip" onClick={e=>{e.stopPropagation();reveal()}}>탭하여 전문 보기</button>:game.ending?<div className="end-screen"><div className="eyebrow">결말 · {endingTitles[game.ending]}</div><h2>이 항해는 여기까지입니다.</h2><p>지금까지의 선택과 기록은 남아 있습니다.</p><button className="button secondary full" onClick={onExport}>항해 일지 저장하기</button><button className="button ghost full" onClick={onReset}>새 항해 시작하기</button></div>:pending?.kind==='normal'?<section className="pending" id="current-choice"><div className="eyebrow">당신의 선택</div><ChoiceList game={game} event={pending} onChoice={onChoice}/></section>:pending?.kind==='myth'?<p className="notice">신화 사건이 진행 중입니다. 나타난 카드에서 선택해 주세요.</p>:game.week===4&&game.flags.monthSettled&&!game.cursor?<div className="choice-dock"><button className="button primary full" onClick={onNextMonth}>다음 달 일정 짜기 →</button></div>:<div className="choice-dock"><button className="button primary full" onClick={game.history.turns===0?onPlan:onAdvance}>{game.cursor?'밤의 기록 읽기':game.history.turns===0?'첫 달 일정 짜기':game.week===0?'이번 달 항해 시작':'다음 주 기록 읽기'} →</button><p className="hint center-note">{game.week}/4주 진행 · 계획은 일정표에서 바꿀 수 있습니다.</p></div>}
+      {typing?<button type="button" className="button ghost full typing-skip" onClick={e=>{e.stopPropagation();reveal()}}>탭하여 전문 보기</button>:game.planning?<Planning game={game} onOpen={onPlanningOpen} onReroll={onPlanningReroll} onSelect={onPlanningSelect} onStart={onPlanningStart}/>:game.narrative.postCard||game.myth&&!game.economy.mythRevealed?<button className="button story-gate full" disabled={game.cardReady85} onClick={onCard}>{game.myth==='poseidon'?'소식을 확인한다.':game.narrative.postCard==='aeolus'?'마지막 메일을 확인한다.':game.narrative.postCard==='circe'?'계약의 결과를 받아들인다.':game.narrative.postCard==='lotus'?'오래된 기획서를 바라본다.':'그 순간을 돌아본다.'}</button>:game.ending?<div className="end-screen"><p>이제 당신이 걸어온 길을 돌아볼 시간이다.</p><button className="button story-gate full" onClick={onEnding}>지나온 항해를 돌아본다.</button></div>:game.pending==='launch'?<ReleaseSetup game={game} onChoice={onChoice}/>:pending&&(pending.kind==='normal'||game.economy.mythRevealed||!game.myth)?<section className="pending" id="current-choice"><div className="eyebrow">당신의 선택</div><ChoiceList game={game} event={pending} onChoice={onChoice}/></section>:game.narrative.postCard||pending?.kind==='myth'?<p className="notice">정체불명의 카드가 도착했습니다.</p>:game.week===4&&game.flags.monthSettled&&!game.cursor?<div className="choice-dock"><button className="button primary full" onClick={onNextMonth}>다음 달 일정 짜기 →</button></div>:<div className="choice-dock"><button className="button primary full" onClick={game.history.turns===0?onPlan:onAdvance}>{game.cursor?'밤의 기록 읽기':game.history.turns===0?'첫 달 일정 짜기':game.week===0?'이번 달 항해 시작':'다음 주 기록 읽기'} →</button><p className="hint center-note">{game.week}/4주 진행 · 계획은 일정표에서 바꿀 수 있습니다.</p></div>}
     </div>
-    {!typing&&!game.pending&&!game.cursor&&!game.ending&&game.phase==='voyage'&&!game.project.released&&game.project.progress>=100&&<button className="button secondary full" onClick={onRelease}>출시하기 · 세상으로</button>}
+    {!typing&&!game.planning&&!game.pending&&!game.narrative.postCard&&!game.cursor&&!game.ending&&game.phase==='voyage'&&!game.project.released&&game.project.progress>=100&&game.history.turns>=game.economy.releaseBlockedUntil&&<button className="button secondary full" onClick={onRelease}>출시하기 · 세상으로</button>}
+    {!typing&&!game.planning&&!game.pending&&!game.ending&&game.phase==='voyage'&&!game.project.released&&game.project.progress>=100&&game.history.turns<game.economy.releaseBlockedUntil&&<p className="notice">상점 심사 중 · 출시까지 최소 {game.economy.releaseBlockedUntil-game.history.turns}주</p>}
     {game.log.length>0&&<div className="page-number">— {game.log.length} —</div>}
   </main>;
 }

@@ -1,5 +1,8 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, useRef } from 'react';
+import {TitleMenu,EndingScreen} from './TitleMenu';
+import {emptyProfile,loadProfile,storeProfile,updateProfile} from '@/lib/profile';
+import {recap} from '@/lib/mythos';
 import { StartScreen } from './StartScreen';
 import { Diary } from './Diary';
 import { Messages } from './Messages';
@@ -19,6 +22,11 @@ import type { GameState, Role, Tab, Slot, ActionId, EventId } from '@/lib/types'
 
 export default function GameShell(){
   const [game,setGame]=useState<GameState|null>(null);
+  const [screen,setScreen]=useState<'title'|'start'|'game'>('title');
+  const [profile,setProfile]=useState(emptyProfile);
+  const [warning,setWarning]=useState(false);
+  const [flashDone,setFlashDone]=useState(false);
+  const busy=useRef(false);
   const [tab,setTab]=useState<Tab>('diary');
   const [speed,setSpeed]=useState(50);
   const [ready,setReady]=useState(false);
@@ -30,6 +38,8 @@ export default function GameShell(){
     const saved=loadGame();
     if(saved){Rules.maybeCloseMonth(saved);saveGame(saved);}
     setGame(saved);
+    const p=loadProfile();if(saved)updateProfile(p,saved);setProfile(p);setWarning(!storeProfile(p));
+    try{const sp=localStorage.getItem('odyssey-speed');if(sp!==null&&[0,25,50,85].includes(Number(sp)))setSpeed(Number(sp));}catch{}
     setReadThrough(saved?.storyIndex??0);
     setDebug(new URLSearchParams(window.location.search).has('debug'));
     setReady(true);
@@ -38,7 +48,7 @@ export default function GameShell(){
   // A reader scrolling up is free to browse; returning near the bottom resumes following.
   const storyIndex=game?.storyIndex;
   useLayoutEffect(()=>{
-    if(tab!=='diary'||storyIndex===undefined)return;
+    if(screen!=='game'||tab!=='diary'||storyIndex===undefined)return;
     const diary=document.querySelector<HTMLElement>('.diary-screen');
     const root=document.scrollingElement;
     if(!diary||!root)return;
@@ -76,23 +86,26 @@ export default function GameShell(){
       window.removeEventListener('resize',follow);
       diary.removeEventListener('toggle',onArchive,true);
     };
-  },[tab,storyIndex]);
+  },[tab,storyIndex,screen]);
 
   const change=useCallback((fn:(s:GameState)=>boolean, nextTab?:Tab)=>{
-    if(!game)return;
+    if(!game||busy.current)return;
+    busy.current=true;window.setTimeout(()=>{busy.current=false},180);
     const draft=clone(game);
     if(!fn(draft))return;
-    saveGame(draft);
+    const saved=saveGame(draft);
+    const p=updateProfile(clone(profile),draft);setProfile(p);setWarning(!storeProfile(p)||!saved);
     if(nextTab==='planner')markRead(game.storyIndex);
     setGame(draft);
     if(nextTab)setTab(nextTab);
-  },[game,markRead]);
+  },[game,markRead,profile]);
 
-  function start(company:string,title:string,role:Role,genre:string){
+  function start(company:string,title:string,role:Role,genre:string,reason:string){
     const fresh=createGame(company,title,role,genre);
-    Story.addPrologue(fresh);
+    fresh.narrative.reason=reason.trim().slice(0,160)||fresh.narrative.reason;Story.addPrologue(fresh);Rules.requestPlanning(fresh,true);
+    setFlashDone(false);setScreen('game');const p=updateProfile(clone(profile),fresh);setProfile(p);setWarning(!storeProfile(p));
     setReadThrough(0);
-    saveGame(fresh);
+    if(!saveGame(fresh))setWarning(true);
     setGame(fresh);setTab('diary');
     window.scrollTo({top:0});
   }
@@ -104,7 +117,7 @@ export default function GameShell(){
       if (
         week < s.week || fixedSlot(s,week,slot) || s.phase==='drift' ||
         week >= 4 ||
-        s.pending ||
+        s.pending || s.narrative.postCard || s.planning ||
         s.cursor ||
         s.ending ||
         !allowedSlots.includes(slot)
@@ -118,7 +131,7 @@ export default function GameShell(){
   }
   function reset(){
     if(!window.confirm('현재 항해 기록을 삭제하고 새로 시작할까요? 필요한 경우 일지를 먼저 저장해 주세요.'))return;
-    resetGame();setGame(null);setTab('diary');window.scrollTo({top:0});
+    resetGame();setGame(null);setScreen('start');setTab('diary');window.scrollTo({top:0});
   }
   function exportText(){
     if(!game)return;
@@ -138,17 +151,20 @@ export default function GameShell(){
     setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
   function newProject(){
-    const name=window.prompt('다음에 만들 게임의 이름을 정해 주세요.','두 번째 항해');
-    if(name!==null){const genre=window.prompt('다음 작품의 장르를 정해 주세요.',game?.project.genre||'스토리 게임');change(s=>Rules.newProject(s,name,genre?.trim().slice(0,24)||s.project.genre),'diary');}
+    change(s=>Rules.requestPlanning(s),'diary');
   }
-  function changeTab(next:Tab){if(next===tab)return;if(game&&next!=='diary')markRead(game.storyIndex);setTab(next);if(next!=='diary')window.scrollTo({top:0});}
+  function changeTab(next:Tab){if(next===tab)return;if(game?.planning||game?.pending||game?.narrative.postCard){if(next==='planner')return;}if(game&&next!=='diary')markRead(game.storyIndex);setTab(next);if(next!=='diary')window.scrollTo({top:0});}
   if(!ready)return <div className="loading-screen">항해 일지를 펼치는 중…</div>;
-  if(!game)return <div className="app-shell"><StartScreen onStart={start}/></div>;
+  const changeSpeed=(n:number)=>{setSpeed(n);try{localStorage.setItem('odyssey-speed',String(n));}catch{}};
+  const menu=()=>{setScreen('title');window.scrollTo({top:0});};
+  if(screen==='title')return <div className="title-shell"><TitleMenu game={game} profile={profile} warning={warning} onContinue={()=>{setScreen('game');setFlashDone(false);window.scrollTo({top:0});}} onNew={()=>{if(!game||game.ending||window.confirm('현재 진행 중인 항해를 새 항해로 교체할까요? 발견한 카드와 업적은 보존됩니다.'))setScreen('start');}} speed={speed} onSpeed={changeSpeed}/></div>;
+  if(screen==='start'||!game)return <div className="app-shell"><button className="button ghost full" onClick={menu}>← 타이틀</button><StartScreen onStart={start}/></div>;
+  if(game.ending&&!game.narrative.postCard&&(game.ending85??'intro')!=='intro')return <div className="title-shell"><EndingScreen game={game} speed={speed} onStage={stage=>change(s=>{s.ending85=stage;return true;})} onMenu={menu} onExport={exportText}/></div>;
   const prior=tab==='diary'&&readThrough<game.storyIndex?game.log.findLast(e=>e.id<=readThrough&&e.hud)?.hud:undefined;
   const hud=prior??{health:game.player.health,stress:game.player.stress,cash:game.companyState.cash,savings:game.player.savings,progress:game.project.progress,stage:stage(game.project)};
   return <div className="app-shell">
     <header className="header">
-      <div className="header-row">
+      <div className="header-row"><button className="menu-return" onClick={menu} aria-label="타이틀로 돌아가기">메뉴</button>
         <span className="brand">
           {game.phase==='voyage'?game.company:phaseTitle[game.phase]}
         </span>
@@ -180,16 +196,17 @@ export default function GameShell(){
       </div>
       <div className="hud-project"><span>{hud.stage}</span><div className="hud-progress"><i style={{width:`${hud.progress}%`}}/></div><b>{hud.progress}%</b></div>
     </header>
-    {tab==='diary'?<Diary game={game} readThrough={readThrough} onRead={markRead} onPlan={()=>changeTab('planner')} onChoice={choice=>change(s=>Rules.choose(s,choice),'diary')}
+    {tab==='diary'?<Diary game={game.ending?{...game,log:game.log.filter(e=>e.title!=='항해의 끝 · 에필로그')}:game} readThrough={readThrough} onRead={markRead} onPlan={()=>changeTab('planner')} onChoice={choice=>change(s=>Rules.choose(s,choice),'diary')}
       onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
-      onExport={exportText} onReset={reset} speed={speed} onSpeed={setSpeed} onRelease={()=>change(Rules.release,'diary')}/>:
+      onCard={()=>change(Rules.acknowledgeCard,'diary')} onEnding={()=>change(s=>{s.ending85='recap';return true;},'diary')} onPlanningOpen={()=>change(Rules.planningOpen,'diary')} onPlanningReroll={()=>change(Rules.planningReroll,'diary')} onPlanningSelect={(i,title)=>change(s=>Rules.selectIdea(s,i,title),'diary')} onPlanningStart={()=>change(Rules.planningStart,'planner')} onExport={exportText} onReset={menu} speed={speed} onSpeed={changeSpeed} onRelease={()=>change(Rules.requestRelease,'diary')}/>:
     tab==='planner'?<Planner game={game} onSchedule={setSchedule}
       onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
-      onShowDiary={()=>changeTab('diary')} onPreset={preset=>change(s=>{if(s.pending||s.ending||s.cursor)return false;for(let i=s.week;i<4;i++)for(const slot of ['day','night'] as Slot[])if(!fixedSlot(s,i,slot)&&s.phase!=='drift')s.schedule[i][slot]=preset[i][slot];return true;})}/>:
+      onShowDiary={()=>changeTab('diary')} onPreset={preset=>change(s=>{if(s.pending||s.narrative.postCard||s.planning||s.ending||s.cursor)return false;for(let i=s.week;i<4;i++)for(const slot of ['day','night'] as Slot[])if(!fixedSlot(s,i,slot)&&s.phase!=='drift')s.schedule[i][slot]=preset[i][slot];return true;})}/>:
     tab==='messages'?<Messages game={game} onDiary={()=>changeTab('diary')}/>:<Status game={game} debug={debug} onTransfer={()=>change(Rules.transfer,'diary')}
-      onRecruit={()=>change(Rules.recruit,'diary')} onRelease={()=>change(Rules.release,'diary')}
+      onFreelanceAccount={owner=>change(s=>{if(s.pending||s.cursor||s.ending||s.phase!=='voyage')return false;s.economy.freelanceAccount=owner;return true;})} onDraw={()=>change(Rules.drawOwner,'diary')} onRecruit={()=>change(Rules.recruit,'diary')} onRelease={()=>change(Rules.requestRelease,'diary')}
       onNewProject={newProject} onSolo={()=>change(Rules.goSolo,'diary')} onJob={()=>change(Rules.searchJob,'diary')} onFinish={()=>change(Rules.finishVoyage,'diary')} onAnnounce={()=>change(Rules.announce,'diary')} onLeaveCalypso={()=>change(Rules.leaveCalypso,'diary')}
       onReset={reset} onExport={exportText} onDebug={(id:EventId)=>change(s=>Rules.openEvent(s,id),'diary')}/>}
+    {warning&&<p role="alert">영구 기록 저장 공간이 부족합니다. 일지를 내보내 주세요.</p>}
     <nav className="bottom-nav" aria-label="게임 메뉴">
       {([['diary','book','일지'],['planner','calendar','일정'],['status','person','상태']] as [Tab,IconName,string][]).map(([id,icon,label])=><button
         key={id} className={`nav-btn ${tab===id?'active':''}`} onClick={()=>changeTab(id)} aria-current={tab===id?'page':undefined}>
@@ -197,6 +214,6 @@ export default function GameShell(){
       </button>)}
     </nav>
     {!game.ending&&<FloatingMessages game={game} onRead={id=>change(s=>{const sender=id!==null&&id<0?s.voyage.messages.find(m=>m.id===-id)?.from.split(' · ')[0]:undefined;s.voyage.messages.forEach(m=>{if(id===null||m.id===id||sender&&m.from.split(' · ')[0]===sender)m.read=true});return true;})}/>}
-    <MythOverlay game={game} eventId={readThrough>=game.storyIndex?game.pending:null} onChoose={choice=>change(s=>Rules.choose(s,choice),'diary')}/>
+    {tab==='diary'&&game.cardReady85&&(game.narrative.postCard||game.myth&&!game.economy.mythRevealed)&&readThrough>=((game.ending?game.log.filter(e=>e.title!=='항해의 끝 · 에필로그').at(-1)?.id:game.storyIndex)??0)&&<MythOverlay key={`${game.narrative.postCard||game.myth}-${game.storyIndex}`} game={game} eventId={game.myth} onReveal={()=>change(Rules.revealMyth,'diary')}/>}
   </div>;
 }

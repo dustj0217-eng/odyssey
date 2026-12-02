@@ -1,13 +1,14 @@
 {
   "name": "21st-century-odyssey",
-  "version": "0.6.0",
+  "version": "0.8.5",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:rules": "tsc --strict --target ES2022 --module commonjs --outDir .test-build lib/*.ts && node tests/rules.cjs"
+    "test:rules": "tsc --strict --target ES2022 --module commonjs --outDir .test-build lib/*.ts && node tests/rules.cjs",
+    "test:simulation": "npm run test:rules && node tests/simulation.cjs 125"
   },
   "dependencies": {
     "next": "^15.5.0",

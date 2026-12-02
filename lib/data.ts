@@ -19,15 +19,26 @@ export const DATA = {
     {day:'marketing',night:'rest'}
   ] as WeekSchedule[],
   CARD_IMAGES: {
-    poseidon:'/cards/poseidon.webp', helios:'/cards/helios.webp', circe:'/cards/circe.webp',
-    shipwreck:'/cards/shipwreck.webp', calypso:'/cards/calypso.webp'
+    poseidon: '/cards/포세이돈.png',
+    helios: '/cards/헬리오스.png',
+    circe: '/cards/키르케.png',
+    shipwreck: '/cards/파괴된배.png',
+    calypso: '/cards/칼립소.png',
+    nausicaa: '/cards/나우시카.png',
+    lotus: '/cards/로토파고스.png',
+    sirens: '/cards/세이렌.png',
+    scylla: '/cards/스킬라.png',
+    charybdis: '/cards/카리브디스.png',
+    penelope: '/cards/페넬로페.png',
+    polyphemus: '/cards/폴리페모스.png',
+    aeolus: '/cards/아이올로스.png',
   } satisfies Record<CardId,string>,
   MONTH_NAMES: ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'],
-  INITIAL_COMPANY_CASH: 760,
-  INITIAL_PERSONAL_CASH: 160,
-  MONTHLY_COMPANY_OVERHEAD: 165,
-  MONTHLY_PERSONAL_COST: 42,
-  FREELANCE_BASE: 48,
+  INITIAL_COMPANY_CASH: 1650,
+  INITIAL_PERSONAL_CASH: 650,
+  MONTHLY_COMPANY_OVERHEAD: 345,
+  MONTHLY_PERSONAL_COST: 150,
+  FREELANCE_BASE: 105,
 };
 
 export const GENRES = ['스토리 게임','퍼즐','액션','시뮬레이션','공포','RPG','기타'] as const;

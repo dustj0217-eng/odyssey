@@ -40,6 +40,6 @@ export function narrate(s:GameState,id:ActionId,slot:Slot,r:ActionResult,forced=
  if(id==='rest'&&s.player.health<55)choices.push('몸을 돌보기 위해 일정을 비웠다. 평소에는 미뤘을 작은 일들이 이제 중요했다.');
  if(id==='marketing'&&r.before.released)choices.push(r.success?'출시한 게임의 소식을 다시 알렸다. 새로운 이용자가 찾아왔다.':'출시 소식을 다시 올렸지만 반응은 예전 같지 않았다.');
  if(id==='study'&&s.player.skill>=70)choices.push('기초를 반복하기보다 오래된 작업 방식의 한계를 검토했다.');
- const recent=new Set(s.log.slice(-24).flatMap(x=>x.body)); const fresh=choices.filter(x=>!recent.has(x));
+ const recent=new Set(s.log.filter(x=>x.action).slice(-24).flatMap(x=>x.body)); const fresh=choices.filter(x=>!recent.has(x));
  const list=fresh.length?fresh:choices;return list[Math.floor(Math.random()*list.length)]||'이번 주의 작업을 마쳤다.';
 }

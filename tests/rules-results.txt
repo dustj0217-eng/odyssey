@@ -1,0 +1,41 @@
+
+> 21st-century-odyssey@0.7.0 test:rules
+> tsc --strict --target ES2022 --module commonjs --outDir .test-build lib/*.ts && node tests/rules.cjs
+
+PASS day/night stages independently and persisted cursor
+PASS mid-action selection pauses and one chosen check only
+PASS choice lock enforced and no mutation on denied action
+PASS probabilities agree with all D20 faces
+PASS hospital forces both slots of rest
+PASS all eligible event options resolve
+PASS critical Calypso refusal hidden and rejected by engine
+PASS Calypso refusal -> Nausicaa -> final route -> employment ending
+PASS shipwreck keeps project and requires four weeks of drift before Calypso
+PASS real overdue messages, partial payment, no repeat same week
+PASS monthly settlement once with actual unpaid bill
+PASS old catalogue resurgence generates sales
+PASS early exit paths blocked; second project remains available after release
+PASS old save migration preserves logs, removes art/business
+PASS 100 randomized 48-week voyages remain playable
+PASS rest contact has no roll and dedicated result
+PASS opportunity reserves next month, snapshot result delayed, no duplicate award
+PASS extreme fatigue schedules red locked recovery and cancels conflicting application
+PASS first rescue is not final wreck; repeated crises and resources depleted required
+PASS announced deadline can be delayed, no duplicate announcement
+PASS event message contains actual speech only
+PASS four actual long crisis voyages reach mandatory Calypso after wreck
+PASS new pending applications and final gate survive migration
+PASS failed final career attempt offers alternatives rather than stuck
+24 test groups passed
+PASS weekly cost budget, exact four-week charge and idempotence
+PASS release price, free launch and delayed payout exactly once
+PASS price affects demand, discounts use actual price, sales math and refunds
+PASS mystery stays unknown until reveal, variant persists after reload, no repeats
+PASS storm preconditions and variants, distinct persistent effects
+PASS well-run studio is not liquidated merely to reach Calypso
+PASS owner draw preserves total cash and company outsourcing settles to assigned account
+Final: 31 test groups passed
+PASS partial-month payroll is retained on employee departure
+Complete: 32 test groups passed
+PASS development choices match stage and stay stable across save
+Extended: 33 test groups passed

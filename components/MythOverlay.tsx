@@ -1,6 +1,17 @@
-import { useState } from 'react';
-import { DATA } from '@/lib/data';
-import { Story } from '@/lib/story';
-import type { EventId,GameState } from '@/lib/types';
-import {ChoiceList} from './ChoiceList';
-export function MythOverlay({eventId,game,onChoose}:{eventId:EventId|null;game:GameState;onChoose:(id:string)=>void}){const [revealed,setRevealed]=useState('');if(!eventId)return null;const event=Story.events[eventId];if(event.kind!=='myth')return null;const key=`${eventId}-${game.storyIndex}`,show=revealed===key;return <div className="myth-backdrop"><section className="myth-dialog" role="dialog" aria-modal="true" aria-labelledby="myth-heading"><div className="event-mark">MYTHOS · 항해의 시련</div>{event.image&&<img className="myth-image" src={DATA.CARD_IMAGES[event.image]} alt={`${event.title} 신화 카드`}/>}<h2 className="myth-title" id="myth-heading">{event.title}</h2>{show?<><p className="myth-text" style={{whiteSpace:'pre-line'}}>{event.body}</p><ChoiceList game={game} event={event} onChoice={onChoose}/></>:<button className="button secondary full" onClick={()=>setRevealed(key)}>카드를 뒤집는다</button>}</section></div>}
+import {useState} from 'react';
+import {names} from '@/lib/mythos';
+import {CardArt} from './TitleMenu';
+import {DATA} from '@/lib/data';
+import {Story} from '@/lib/story';
+import type {GameState,EventId} from '@/lib/types';
+export function MythOverlay({eventId,game,onReveal}:{eventId:EventId|null;game:GameState;onReveal:()=>void}){
+ const [flipped,setFlipped]=useState(false);
+
+ const post=game.narrative.postCard;if(!post&&(!eventId||game.economy.mythRevealed))return null;
+ const e=eventId?Story.eventFor(game,eventId):null;const card=post??e?.image;if(!card)return null;const name=names[card];
+ return <div className="myth-backdrop mystery-backdrop" role="dialog" aria-modal="true" aria-label={flipped?'신화 카드 공개':'정체불명의 카드'}><div className="mystery-content">
+ <button autoFocus type="button" className={`mystery-card ${flipped?'flipped':''}`} onClick={()=>setFlipped(true)} aria-label={flipped?'공개된 카드':'카드를 뒤집는다'}>
+  <span className="mystery-inner"><span className="mystery-face mystery-back"><span className="mystery-frame"><span className="mystery-question">?</span></span></span><span className="mystery-face mystery-front">{flipped&&(<CardArt id={card}/>)}</span></span>
+ </button><p aria-live="polite">{flipped?name:'카드를 뒤집으세요.'}</p>{flipped&&<button className="myth-continue" onClick={onReveal}>일지로 돌아간다.</button>}
+ </div></div>;
+}
