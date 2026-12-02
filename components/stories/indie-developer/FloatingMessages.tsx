@@ -1,0 +1,13 @@
+'use client';
+import {useState,useEffect,useRef} from 'react';
+import type {GameState} from '@/lib/stories/indie-developer/types';
+import {Icon} from '@/components/GameUI';
+const senderName=(name:string)=>name.split(' · ')[0];
+export function FloatingMessages({game,onRead}:{game:GameState;onRead:(id:number|null)=>void}){
+ const [open,setOpen]=useState(false),[selected,setSelected]=useState<string|null>(null),[previewId,setPreviewId]=useState<number|null>(null);const end=useRef<HTMLDivElement>(null);
+ const list=game.voyage.messages.slice().reverse(),unread=list.filter(m=>!m.read),latest=unread.find(m=>m.urgent),names=[...new Set(list.map(m=>senderName(m.from)))],thread=list.filter(m=>senderName(m.from)===selected).reverse();
+ useEffect(()=>{if(!latest){setPreviewId(null);return;}setPreviewId(latest.id);const timer=window.setTimeout(()=>setPreviewId(null),4000);return()=>window.clearTimeout(timer)},[latest?.id]);
+ useEffect(()=>{if(open&&selected){const parent=end.current?.parentElement;if(parent)parent.scrollTop=parent.scrollHeight;}},[open,selected,thread.length]);
+ const enter=(name:string)=>{setSelected(name);const ids=list.filter(m=>senderName(m.from)===name&&!m.read).map(m=>m.id);if(ids.length)onRead(-ids[0]);};
+ return <aside className="float-messages" aria-label="메시지함">{open&&<section className="message-drawer messenger"><header>{selected&&<button className="button tiny ghost" onClick={()=>setSelected(null)}>←</button>}<b>{selected??'메시지'}</b><button className="button tiny ghost" onClick={()=>{setOpen(false);setSelected(null)}}>닫기</button></header>{selected?<div className="message-thread">{thread.map((m,i)=><div className="message-item" key={m.id}>{(i===0||thread[i-1].turn!==m.turn)&&<small className="message-date">항해 {m.turn}주차</small>}<div className={`message-bubble ${m.urgent?'urgent':''}`}>{m.body}</div></div>)}<div ref={end}/></div>:<><button className="button tiny ghost" onClick={()=>onRead(null)}>모두 읽음</button>{names.length===0?<p>아직 연락이 없습니다.</p>:names.map(name=>{const messages=list.filter(m=>senderName(m.from)===name),n=messages.filter(m=>!m.read).length;return <button className={`message-row ${n?'unread':''}`} key={name} onClick={()=>enter(name)}><span className="thread-name">{name}{n>0&&<b>{n}</b>}</span><small>{messages[0].body}</small></button>})}</>}</section>}{!open&&latest&&previewId===latest.id&&<button className="message-preview" onClick={()=>{setOpen(true);enter(senderName(latest.from));}}><strong>{senderName(latest.from)}</strong><small>{latest.body}</small></button>}<button className="message-fab" aria-label={`메시지함, 읽지 않은 메시지 ${unread.length}개`} onClick={()=>{setOpen(!open);setSelected(null)}}><Icon name="mail"/>{unread.length>0&&<b>{unread.length}</b>}</button></aside>
+}

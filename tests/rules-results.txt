@@ -1,6 +1,6 @@
 
-> 21st-century-odyssey@0.9.0 test:rules
-> tsc --strict --target ES2022 --module commonjs --outDir .test-build lib/*.ts && node tests/rules.cjs
+> 21st-century-odyssey@1.0.0 test:rules
+> tsc --noEmitOnError --strict --target ES2022 --module commonjs --rootDir lib --outDir .test-build lib/*.ts lib/stories/registry.ts lib/stories/indie-developer/index.ts && node tests/rules.cjs && node tests/architecture.cjs
 
 PASS day/night stages independently and persisted cursor
 PASS mid-action selection pauses and one chosen check only
@@ -63,3 +63,12 @@ PASS v0.9: refusing Calypso and Nausicaa keeps both cards locked, route still wo
 PASS v0.9: actual employee names and trust affect event and Scylla sacrifice
 PASS v0.9: old save with aggregate accrued payroll migrates without losing amount
 v0.9.0: 54 test groups passed
+PASS v1.0: ordered registry exposes only the existing story
+PASS v1.0: common D20 resolves all faces consistently
+PASS v1.0: all 13 original card paths unchanged through old and new exports
+PASS v1.0: shared card dictionary does not register unearned cards or duplicate memories
+PASS v1.0: legacy save key, v3 schema and pending planning survive round trip
+PASS v1.0: old collection and achievements remain in the existing storage key
+PASS v1.0: common libraries have no dependency on the indie-developer story
+PASS v1.0: old entrypoint points at the same implementation, not a second copy
+v1.0.0: 8 architecture test groups passed

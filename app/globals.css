@@ -281,3 +281,19 @@ h1, h2, h3, p { overflow-wrap: anywhere; }
 .status-details summary,.panel details summary{cursor:pointer;font-size:14px;font-weight:600;padding:8px 0}.status-details[open] summary{margin-bottom:12px}.market-row{padding:10px 0;border-bottom:1px solid #d5cdbd}.sales-history{font-size:13px}.status-details p{font-size:13px;line-height:1.65}
 /* 0.9.0 — management is separate from the diary HUD */
 .bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr))}.company-screen{font:400 14px/1.65 var(--font-ui);word-break:keep-all;overflow-wrap:break-word}.company-screen .panel{margin:10px 0}.company-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:10px 0 18px}.company-tabs button{font:500 14px/1.4 var(--font-ui);background:none;border:0;border-bottom:2px solid transparent;padding:10px 2px;color:var(--muted)}.company-tabs button.active{border-color:#8d805f;color:var(--ink)}.company-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.company-summary small,.company-person summary small{display:block;font-size:12px;color:var(--muted)}.company-summary b{font-size:19px;line-height:1.5;font-variant-numeric:tabular-nums}.company-person summary{cursor:pointer;padding:5px 0}.company-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.company-screen select{width:100%;padding:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:400 14px/1.5 var(--font-ui)}.company-office .button{margin-top:8px}.company-screen .money-line{gap:8px}.company-screen .money-line strong{text-align:right}.company-person .stat-item{margin:5px 0}
+
+
+/* v1.0.0 — 타이틀과 동일한 청록·금색. 본편 일지에는 영향을 주지 않는다. */
+.od-story-picker{max-width:560px;display:flex;flex-direction:column;padding-top:clamp(20px,6dvh,48px)}
+.od-story-picker .od-back{align-self:flex-start;margin-bottom:24px}
+.od-story-picker h1{font-size:clamp(26px,6vw,34px);margin:10px 0 2px}
+.od-story-picker .od-picker-intro{color:#a7b7b5;margin:6px 0 22px}
+.od-story-list{display:grid;gap:12px}
+.od-story-option{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:86px;text-align:left;padding:15px 14px;color:#e1d4b8;background:#2b393d;border:1px solid #97845f;border-radius:5px;font:400 14px/1.55 var(--font-ui)}
+.od-story-option:not(:disabled):hover,.od-story-option:not(:disabled):focus-visible{background:#394b4b;border-color:#d7bf8d;outline:2px solid #c0a675;outline-offset:2px}
+.od-story-option.locked:disabled{opacity:1;color:#a1aaa3;background:#233137;border-color:#425352;cursor:not-allowed}
+.od-story-number{font:400 18px/1 Georgia,serif;color:#b9a27a}.locked .od-story-number{color:#84918d}
+.od-story-copy{min-width:0;display:grid;gap:5px}.od-story-copy strong{font-weight:600;font-size:15px;overflow-wrap:anywhere}.od-story-copy small{font-size:12px;color:#a9b5ae;white-space:normal}
+.od-story-status{font:400 12px/1.5 var(--font-ui);color:#d1bb8d;white-space:nowrap}.locked .od-story-status{color:#a0aaa5}
+.od-story-picker .od-picker-foot{font-size:12px;color:#a1b2ae;margin-top:22px}
+@media(max-width:350px){.od-story-option{gap:7px;padding:12px 9px;grid-template-columns:24px minmax(0,1fr) auto}.od-story-copy strong{font-size:14px}}

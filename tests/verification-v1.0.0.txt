@@ -1,0 +1,6 @@
+Core strict TypeScript + 54 original test groups + 8 architecture groups: PASS
+Fixed-seed baseline (v0.9.0) and refactor (v1.0.0): 12 policies x 10 runs, aggregate outputs byte-identical
+84 TS/TSX files: transpilation syntax and local imports PASS
+Isolated StoryPicker in Chromium using available React 16 UMD: 1 enabled/3 disabled, select/back callbacks, 320/360/390/768px no horizontal overflow PASS
+Next.js full build: NOT VERIFIED (next: not found)
+React 19 full application typecheck and browser integration: NOT VERIFIED (dependencies unavailable)
