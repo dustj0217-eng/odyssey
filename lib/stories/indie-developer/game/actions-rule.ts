@@ -42,7 +42,7 @@ export function action(s:GameState,id:ActionId,slot:Slot,override?:CheckResult):
       if(!takeJob(s)){chg(s,p,'stress',2);return {...check,checked:false,delta:'이번 달 신규 외주 일감 없음',before,after:{...q}};}
       const contract=Math.max(15,Math.round((D.FREELANCE_BASE+Math.floor(p[skillKey]/3)+rand(-20,25))*scale*freelanceFactor(s)*(conservative?.7:1)));
       const amt=Math.max(10,Math.round(contract*(check.die===1?.75:success?check.die===20?1.12:1:1)));
-      const owner=s.phase==='voyage'&&s.economy.freelanceAccount==='company'?'company':'personal';const receive=(n:number)=>{if(owner==='company')c.cash+=n;else p.savings+=n;};
+      const owner=s.phase==='voyage'&&s.economy.freelanceAccount==='company'?'company':'personal';const receive=(n:number)=>{if(owner==='company'){c.cash+=n;if(s.journey11)s.journey11.externalCompany=(s.journey11.externalCompany??0)+n;}else{p.savings+=n;if(s.journey11)s.journey11.externalPersonal=(s.journey11.externalPersonal??0)+n;}};
       const revise=!success&&Math.random()<(check.die===1?.8:.45);const delayed=revise?Math.ceil(amt*.55):Math.random()<.18?Math.ceil(amt*.6):0;receive(amt-delayed);if(delayed){s.voyage.receivables.push({amount:delayed,due:s.history.turns+(revise?2:3),owner});send(s,'외주 담당자',`선금 및 중간 정산 ${amt-delayed}만 원을 보냈습니다. 잔금 ${delayed}만 원은 ${revise?'수정 확인':'내부 결재'} 후 지급하겠습니다.`);}if(revise){reserve(s,'revision','외주 수정 요청',1,false);}
       chg(s,p,'stress',night?11:7);chg(s,p,'health',night?-6:-3);
       chg(s,c,'reputation',success?1:-1);

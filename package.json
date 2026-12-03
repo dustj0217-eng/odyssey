@@ -1,13 +1,13 @@
 {
   "name": "21st-century-odyssey",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:rules": "tsc --noEmitOnError --strict --target ES2022 --module commonjs --rootDir lib --outDir .test-build lib/*.ts lib/stories/registry.ts lib/stories/indie-developer/index.ts && node tests/rules.cjs && node tests/architecture.cjs",
+    "test:rules": "tsc --noEmitOnError --strict --target ES2022 --module commonjs --rootDir lib --outDir .test-build lib/*.ts lib/stories/registry.ts lib/stories/indie-developer/index.ts && node tests/rules.cjs && node tests/architecture.cjs && node tests/journey.cjs",
     "test:simulation": "npm run test:rules && node tests/simulation.cjs 125"
   },
   "dependencies": {

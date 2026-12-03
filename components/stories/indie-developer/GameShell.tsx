@@ -7,6 +7,8 @@ import { StartScreen } from './StartScreen';
 import { StoryPicker } from '@/components/StoryPicker';
 import {canStartStory,type AvailableStoryId} from '@/lib/stories/registry';
 import { Diary } from './Diary';
+import type {JourneyAction} from './JourneyPanel';
+import {stopReason} from '@/lib/stories/indie-developer/game/journey';
 import { Messages } from './Messages';
 import { Planner } from './Planner';
 import { Company } from './Company';
@@ -32,6 +34,8 @@ export default function GameShell(){
   const busy=useRef(false);
   const [tab,setTab]=useState<Tab>('diary');
   const [speed,setSpeed]=useState(50);
+  const [compact,setCompact]=useState(true);
+  const [auto,setAuto]=useState(false);
   const [ready,setReady]=useState(false);
   const [debug,setDebug]=useState(false);
   const [readThrough,setReadThrough]=useState(0);
@@ -43,6 +47,7 @@ export default function GameShell(){
     setGame(saved);
     const p=loadProfile();if(saved)updateProfile(p,saved);setProfile(p);setWarning(!storeProfile(p));
     try{const sp=localStorage.getItem('odyssey-speed');if(sp!==null&&[0,25,50,85].includes(Number(sp)))setSpeed(Number(sp));}catch{}
+    try{setCompact(localStorage.getItem('odyssey-compact')!=='full');}catch{}
     setReadThrough(saved?.storyIndex??0);
     setDebug(new URLSearchParams(window.location.search).has('debug'));
     setReady(true);
@@ -91,17 +96,30 @@ export default function GameShell(){
     };
   },[tab,storyIndex,screen]);
 
-  const change=useCallback((fn:(s:GameState)=>boolean, nextTab?:Tab)=>{
+  const change=useCallback((fn:(s:GameState)=>boolean, nextTab?:Tab, brief=false)=>{
     if(!game||busy.current)return;
     busy.current=true;window.setTimeout(()=>{busy.current=false},180);
     const draft=clone(game);
-    if(!fn(draft))return;
+    if(!fn(draft)){setAuto(false);return;}
+    if(brief){if(stopReason(draft))setAuto(false);const scene=draft.pending?draft.journey11?.sceneStart:undefined;markRead(scene!==undefined?Math.max(0,scene-1):draft.narrative.postCard?Math.max(0,draft.storyIndex-1):draft.storyIndex);}
+    if(!nextTab&&tab!=='diary')markRead(draft.storyIndex);
     const saved=saveGame(draft);
     const p=updateProfile(clone(profile),draft);setProfile(p);setWarning(!storeProfile(p)||!saved);
     if(nextTab==='planner')markRead(game.storyIndex);
     setGame(draft);
     if(nextTab)setTab(nextTab);
-  },[game,markRead,profile]);
+  },[game,markRead,profile,tab]);
+  // 한 번에 한 주만 실행하고 저장한다. 실제 선택은 절대 자동으로 누르지 않는다.
+  useEffect(()=>{if(!auto)return;if(!game||screen!=='game'||tab!=='diary'||stopReason(game)){setAuto(false);return;}const id=window.setTimeout(()=>change(s=>Rules.advanceCompressed(s,true),'diary',true),380);return ()=>window.clearTimeout(id);},[auto,game,screen,tab,change]);
+  function toggleAuto(){if(auto){setAuto(false);return;}if(game&&!stopReason(game)){setCompact(true);setAuto(true);}}
+  function changeCompact(v:boolean){setCompact(v);try{localStorage.setItem('odyssey-compact',v?'short':'full');}catch{}}
+  function advance(){setAuto(false);change(compact?Rules.advanceCompressed:Rules.advanceWeek,'diary',compact);}
+  function nextMonth(){setAuto(false);change(Rules.nextMonth,'diary',compact);}
+  function journeyAction(id:JourneyAction){setAuto(false);change(s=>{switch(id){
+    case 'companyIncome': case 'personalIncome': if(!Rules.preset(s,'income'))return false;s.economy.freelanceAccount=id==='companyIncome'?'company':'personal';return true;
+    case 'transfer': return Rules.transfer(s);case 'draw':return Rules.drawOwner(s);case 'home':return Rules.goSolo(s);case 'counsel':return Rules.openEvent(s,'counseling');case 'newProject':return Rules.requestPlanning(s);case 'review':return Rules.requestRelease(s);case 'deferReview':return Rules.deferReview(s);case 'ackRelease':return Rules.acknowledgeRelease(s);case 'recovery':return Rules.preset(s,'recovery');case 'companyAccount':case 'personalAccount':s.economy.freelanceAccount=id==='companyAccount'?'company':'personal';return true;
+  }},undefined,false);}
+
 
   // 항해 목록을 여는 것만으로 현재 저장을 삭제하지 않는다. 실제 출항할 때만 교체한다.
   function selectStory(id:AvailableStoryId){if(!canStartStory(id))return;if(game&&!game.ending&&!window.confirm('현재 진행 중인 항해를 새 항해로 교체할까요? 발견한 카드와 업적은 보존됩니다.'))return;setScreen('start');window.scrollTo({top:0});}
@@ -131,7 +149,7 @@ export default function GameShell(){
       }
       if(s.phase==='employed' && slot==='day')return false;
       if(s.phase!=='employed'&&action==='job')return false;
-      s.schedule[week][slot]=action;return true;
+      s.schedule[week][slot]=action;if(s.journey11?.nextPlan)s.journey11.nextPlan[week][slot]=action;return true;
     });
   }
   function reset(){
@@ -158,10 +176,10 @@ export default function GameShell(){
   function newProject(){
     change(s=>Rules.requestPlanning(s),'diary');
   }
-  function changeTab(next:Tab){if(next===tab)return;if(game?.planning||game?.pending||game?.narrative.postCard){if(next==='planner')return;}if(game&&next!=='diary')markRead(game.storyIndex);setTab(next);if(next!=='diary')window.scrollTo({top:0});}
+  function changeTab(next:Tab){setAuto(false);if(next===tab)return;if(game?.planning||game?.pending||game?.narrative.postCard){if(next==='planner')return;}if(game&&next!=='diary')markRead(game.storyIndex);setTab(next);if(next!=='diary')window.scrollTo({top:0});}
   if(!ready)return <div className="loading-screen">항해 일지를 펼치는 중…</div>;
   const changeSpeed=(n:number)=>{setSpeed(n);try{localStorage.setItem('odyssey-speed',String(n));}catch{}};
-  const menu=()=>{setScreen('title');window.scrollTo({top:0});};
+  const menu=()=>{setAuto(false);setScreen('title');window.scrollTo({top:0});};
   if(screen==='title')return <div className="title-shell"><TitleMenu game={game} profile={profile} warning={warning} onContinue={()=>{setScreen('game');setFlashDone(false);window.scrollTo({top:0});}} onNew={()=>{setScreen('stories');window.scrollTo({top:0});}} speed={speed} onSpeed={changeSpeed}/></div>;
   if(screen==='stories')return <div className="title-shell"><StoryPicker onBack={menu} onSelect={selectStory}/></div>;
   if(screen==='start'||!game)return <div className="app-shell"><button className="button ghost full" onClick={()=>{setScreen('stories');window.scrollTo({top:0});}}>← 항해 선택</button><StartScreen onStart={start}/></div>;
@@ -202,14 +220,14 @@ export default function GameShell(){
       </div>
       <div className="hud-project"><span>{hud.stage}</span><div className="hud-progress"><i style={{width:`${hud.progress}%`}}/></div><b>{hud.progress}%</b></div>
     </header>
-    {tab==='diary'?<Diary game={game.ending?{...game,log:game.log.filter(e=>e.title!=='항해의 끝 · 에필로그')}:game} readThrough={readThrough} onRead={markRead} onPlan={()=>changeTab('planner')} onChoice={choice=>change(s=>Rules.choose(s,choice),'diary')}
-      onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
+    {tab==='diary'?<Diary compact={compact} auto={auto} onCompact={changeCompact} onAuto={toggleAuto} onJourney={journeyAction} onAssign={(id,t)=>change(s=>Rules.assign(s,id,t))} game={game.ending?{...game,log:game.log.filter(e=>e.title!=='항해의 끝 · 에필로그')}:game} readThrough={readThrough} onRead={markRead} onPlan={()=>changeTab('planner')} onChoice={choice=>change(s=>Rules.choose(s,choice),'diary')}
+      onAdvance={advance} onNextMonth={nextMonth}
       onCard={()=>change(Rules.acknowledgeCard,'diary')} onEnding={()=>change(s=>{s.ending85='recap';return true;},'diary')} onPlanningOpen={()=>change(Rules.planningOpen,'diary')} onPlanningReroll={()=>change(Rules.planningReroll,'diary')} onPlanningSelect={(i,title)=>change(s=>Rules.selectIdea(s,i,title),'diary')} onPlanningStart={()=>change(Rules.planningStart,'planner')} onExport={exportText} onReset={menu} speed={speed} onSpeed={changeSpeed} onRelease={()=>change(Rules.requestRelease,'diary')}/>:
     tab==='planner'?<Planner game={game} onSchedule={setSchedule}
-      onAdvance={()=>change(Rules.advanceWeek,'diary')} onNextMonth={()=>change(Rules.nextMonth,'planner')}
-      onShowDiary={()=>changeTab('diary')} onPreset={preset=>change(s=>{if(s.pending||s.narrative.postCard||s.planning||s.ending||s.cursor)return false;for(let i=s.week;i<4;i++)for(const slot of ['day','night'] as Slot[])if(!fixedSlot(s,i,slot)&&s.phase!=='drift')s.schedule[i][slot]=preset[i][slot];return true;})}/>:
-    tab==='company'?<Company game={game} onHire={()=>change(Rules.recruit,'diary')} onMove={o=>change(s=>Rules.requestMove(s,o),'diary')} onExit={id=>change(s=>Rules.requestExit(s,id),'diary')} onAssign={(id,t)=>change(s=>Rules.assign(s,id,t))} onTalk={id=>change(s=>Rules.talk(s,id),'diary')} onRaise={id=>change(s=>Rules.raise(s,id),'diary')}/>:tab==='messages'?<Messages game={game} onDiary={()=>changeTab('diary')}/>:<Status game={game} debug={debug} onTransfer={()=>change(Rules.transfer,'diary')}
-      onFreelanceAccount={owner=>change(s=>{if(s.pending||s.cursor||s.ending||s.phase!=='voyage')return false;s.economy.freelanceAccount=owner;return true;})} onDraw={()=>change(Rules.drawOwner,'diary')} onRecruit={()=>change(Rules.recruit,'diary')} onRelease={()=>change(Rules.requestRelease,'diary')}
+      onAdvance={advance} onNextMonth={nextMonth}
+      onShowDiary={()=>changeTab('diary')} onPreset={preset=>change(s=>Rules.preset(s,preset))} onAccount={owner=>change(s=>{if(s.pending||s.cursor||s.ending||s.phase!=='voyage')return false;s.economy.freelanceAccount=owner;return true;})}/>:
+    tab==='company'?<Company game={game} onHire={()=>change(Rules.recruit)} onMove={o=>change(s=>Rules.requestMove(s,o),'diary')} onExit={id=>change(s=>Rules.requestExit(s,id),'diary')} onAssign={(id,t)=>change(s=>Rules.assign(s,id,t))} onTalk={id=>change(s=>Rules.talk(s,id))} onRaise={id=>change(s=>Rules.raise(s,id))}/>:tab==='messages'?<Messages game={game} onDiary={()=>changeTab('diary')}/>:<Status game={game} debug={debug} onTransfer={()=>change(Rules.transfer)}
+      onFreelanceAccount={owner=>change(s=>{if(s.pending||s.cursor||s.ending||s.phase!=='voyage')return false;s.economy.freelanceAccount=owner;return true;})} onDraw={()=>change(Rules.drawOwner)} onRecruit={()=>change(Rules.recruit)} onRelease={()=>change(Rules.requestRelease,'diary')}
       onNewProject={newProject} onSolo={()=>change(Rules.goSolo,'diary')} onJob={()=>change(Rules.searchJob,'diary')} onFinish={()=>change(Rules.finishVoyage,'diary')} onAnnounce={()=>change(Rules.announce,'diary')} onLeaveCalypso={()=>change(Rules.leaveCalypso,'diary')}
       onReset={reset} onExport={exportText} onDebug={(id:EventId)=>change(s=>Rules.openEvent(s,id),'diary')}/>}
     {warning&&<p role="alert">영구 기록 저장 공간이 부족합니다. 일지를 내보내 주세요.</p>}

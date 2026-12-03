@@ -1,3 +1,4 @@
+import type {Journey} from './game/journey';
 import type {Timeline,NarrativeEntry,Slot,Message} from '../../engine/types';
 import type {CheckResult} from '../../engine/dice';
 import type {CardId} from '../../mythology/cards';
@@ -8,7 +9,7 @@ import type {Narrative} from './narrative/mythos';
 import type {Economy} from './systems/economy';
 export type ActionId = 'develop' | 'polish' | 'fix' | 'freelance' | 'marketing' | 'study' | 'rest' | 'job';
 export type Role = 'programmer' | 'artist' | 'planner';
-export type EventId = 'hireReview' | 'officeMove' | 'staffExit' | 'incident' | 'launch' | 'sale' | 'crisis' | 'finalRoute' | 'deadline' | 'contract' | 'penelope' | 'nausicaa' | 'scylla' | 'charybdis' | 'lotus' | 'polyphemus' | 'aeolus' | 'jobSearch' | 'actionChoice' |  'teamConcern' | 'illness' | 'leaving' | 'kindness' | 'poseidon' | 'shipwreck' | 'calypso' | 'calypsoThreat' | 'hospital' | 'burnout' | 'family' | 'friends' | 'familyEcho' | 'community' | 'review' | 'fan' | 'publisher' | 'resurgence' | 'helios' | 'circe' | 'jobDoubt' | 'latePayment' | 'rent' | 'grant' | 'oldCrew' | 'firstImpression' | 'sirens' | 'qaWarning' | 'reviewPreview' | 'previewEcho';
+export type EventId = 'financeAdvice' | 'personalAdvice' | 'counseling' | 'annualReport' | 'yearEnd' | 'homePlan' | 'reunion' | 'hireReview' | 'officeMove' | 'staffExit' | 'incident' | 'launch' | 'sale' | 'crisis' | 'finalRoute' | 'deadline' | 'contract' | 'penelope' | 'nausicaa' | 'scylla' | 'charybdis' | 'lotus' | 'polyphemus' | 'aeolus' | 'jobSearch' | 'actionChoice' |  'teamConcern' | 'illness' | 'leaving' | 'kindness' | 'poseidon' | 'shipwreck' | 'calypso' | 'calypsoThreat' | 'hospital' | 'burnout' | 'family' | 'friends' | 'familyEcho' | 'community' | 'review' | 'fan' | 'publisher' | 'resurgence' | 'helios' | 'circe' | 'jobDoubt' | 'latePayment' | 'rent' | 'grant' | 'oldCrew' | 'firstImpression' | 'sirens' | 'qaWarning' | 'reviewPreview' | 'previewEcho';
 export type Tab = 'diary' | 'planner' | 'messages' | 'status' | 'company';
 export interface WeekSchedule { day: ActionId; night: ActionId }
 export interface Crew { person?:Person; id: string; name: string; role: string; morale: number; active: boolean }
@@ -27,6 +28,7 @@ export interface StoryEvent {
 /** 개발자 이야기 전용 상태. 기존 v3 저장 형식의 필드를 유지한다. */
 export interface GameState extends Timeline<DiaryEntry> {
   version: 3;
+  journey11?: Journey;
   company90?:Company;
   narrative: Narrative;
   planning?: {phase:"intro"|"choose"|"start"; first:boolean; ideas:Idea[]; rerolls:number};
@@ -56,7 +58,7 @@ export interface GameState extends Timeline<DiaryEntry> {
   };
   pending: EventId | null;
   myth: EventId | null;
-  ending: 'drowned' | 'calypso' | 'shipwreck' | 'ithaca' | 'golden' | 'harbor' | 'night' | null;
+  ending: 'drowned' | 'calypso' | 'shipwreck' | 'ithaca' | 'golden' | 'harbor' | 'night' | 'openSea' | null;
   history: {projects: {title: string; released: boolean; milestones?: number[]; idea?:Idea; genre?: string; autonomy?: number}[]; turns: number; rollCount: number};
   catalogue: {idea?:Idea; salesHistory?:{turn:number;units:number;net:number}[]; title: string; genre?: string; autonomy?: number; quality: number; buzz: number; age: number; totalSales?: number; boost?: number; bugs?: number; royalty?: number; pattern?: string; price?:number; fairPrice?:number; launchDiscount?:number; saleDiscount?:number; grossWon?:number; refunds?:number; netRevenue?:number; lastSale?:number; revived?:boolean; releasedTurn?:number}[];
 }

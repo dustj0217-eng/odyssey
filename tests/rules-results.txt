@@ -1,6 +1,6 @@
 
-> 21st-century-odyssey@1.0.0 test:rules
-> tsc --noEmitOnError --strict --target ES2022 --module commonjs --rootDir lib --outDir .test-build lib/*.ts lib/stories/registry.ts lib/stories/indie-developer/index.ts && node tests/rules.cjs && node tests/architecture.cjs
+> 21st-century-odyssey@1.1.0 test:rules
+> tsc --noEmitOnError --strict --target ES2022 --module commonjs --rootDir lib --outDir .test-build lib/*.ts lib/stories/registry.ts lib/stories/indie-developer/index.ts && node tests/rules.cjs && node tests/architecture.cjs && node tests/journey.cjs
 
 PASS day/night stages independently and persisted cursor
 PASS mid-action selection pauses and one chosen check only
@@ -72,3 +72,16 @@ PASS v1.0: old collection and achievements remain in the existing storage key
 PASS v1.0: common libraries have no dependency on the indie-developer story
 PASS v1.0: old entrypoint points at the same implementation, not a second copy
 v1.0.0: 8 architecture test groups passed
+PASS short week uses exactly the same two slot rules and state as full week
+PASS auto pauses at real pending choice without changing state
+PASS auto pauses before launch review, then after release, then permits a new idea
+PASS deferred release review pauses again after four weeks
+PASS preset keeps past weeks and is reused next month
+PASS cash decision routes separately earned freelance income to company
+PASS home confirmation keeps the project and actual debts, no automatic shipwreck
+PASS four weeks after shown warning overdue forces closure even with will 100
+PASS paying overdue debt cancels warning; concrete penalty once per bill
+PASS annual settlement produces stored actual receipts and final non-Ithaca ending
+PASS counseling has actual cost and reserved recovery, not an instant cure
+PASS reunion remembers player choice across saved scenes
+v1.1.0: 12 journey test groups passed

@@ -1,3 +1,4 @@
+import {stopReason} from '@/lib/stories/indie-developer/game/journey';
 import {fixedSlot} from '@/lib/stories/indie-developer/systems/campaign';
 import { useState } from 'react';
 import { Icon, actionIcon } from '@/components/GameUI';
@@ -10,11 +11,11 @@ interface Props {
   onSchedule:(week:number,slot:Slot,action:ActionId)=>void;
   onAdvance:()=>void;
   onNextMonth:()=>void;
-  onShowDiary:()=>void; onPreset:(p:WeekSchedule[])=>void;
+  onShowDiary:()=>void; onPreset:(p:string)=>void; onAccount:(owner:'personal'|'company')=>void;
 }
-export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary,onPreset}:Props){
+export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary,onPreset,onAccount}:Props){
   const [editing,setEditing]=useState<{week:number;slot:Slot}|null>(null);
-  const locked=!!game.pending||!!game.ending||!!game.cursor;const drift=game.phase==='drift';
+  const locked=!!game.pending||!!game.ending||!!game.cursor||!!game.planning||!!game.narrative.postCard;const drift=game.phase==='drift';
   
 
   function options(slot:Slot){
@@ -28,11 +29,12 @@ export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary,onPre
     <div className="page-intro">
       <h1 className="section-title">{Story.date(game)}의 일정</h1>
       <p className="hint">
-        한 주씩 진행합니다. 고정된 일정은 변경할 수 없습니다.
+        지난달 계획은 자동으로 유지됩니다. 필요한 때만 수정하세요. 고정된 일정은 변경할 수 없습니다.
       </p>
     </div>
     <details className="panel action-guide" open={game.history.turns===0?true:undefined}><summary>행동 설명 · 처음이라면 읽어 주세요</summary>{ACTION_IDS.filter(id=>id!=='job'||game.phase==='employed').map(id=><p key={id}><b>{DATA.ACTIONS[id].label}</b> — {DATA.ACTIONS[id].hint}</p>)}</details>
-    <div className="preset-row">{(['균형','집중 개발','생계 우선','회복 우선','출시 준비'] as const).map((label,i)=><button className="button tiny secondary" disabled={locked||drift} key={label} onClick={()=>{const patterns:ActionId[][]=[['develop','develop','freelance','marketing'],['develop','develop','develop','develop'],['freelance','freelance','develop','freelance'],['rest','develop','rest','study'],['fix','polish','fix','marketing']];onPreset(patterns[i].map(day=>({day:game.phase==='employed'?'job':day,night:i===1?'develop':'rest'})))}}>{label}</button>)}</div>
+    {game.phase==='voyage'&&<div className="panel"><b>외주 = 내 게임과 별개로 돈 버는 일</b><p className="hint">다른 사람이나 회사의 일을 맡아 보수를 받습니다. 어느 계좌로 받을지 결정하세요.</p><div className="preset-row">{(['personal','company'] as const).map(o=><button key={o} disabled={locked} className={`button tiny ${game.economy.freelanceAccount===o?'primary':'secondary'}`} onClick={()=>onAccount(o)}>{o==='personal'?'개인 생활비':'회사 운영비'}</button>)}</div></div>}
+    <div className="preset-row">{(['균형','개발 집중','외주로 돈 벌기','휴식 우선','출시 준비'] as const).map((label,i)=><button className="button tiny secondary" disabled={locked||drift} key={label} onClick={()=>onPreset(['balanced','develop','income','recovery','polish'][i])}>{label}</button>)}</div>
     <div className="schedule-board">
       <div className="schedule-head">
         <span>주차</span><span><Icon name="sun"/>낮</span><span><Icon name="moon"/>밤</span>
@@ -56,7 +58,7 @@ export function Planner({game,onSchedule,onAdvance,onNextMonth,onShowDiary,onPre
       <button className="button tiny secondary" onClick={onShowDiary}>
         일지로 돌아가기
       </button></p>:
-      game.ending?null:game.week===4&&game.flags.monthSettled?<button className="button primary full" onClick={onNextMonth}>다음 달 계획하기</button>:
+      game.ending?null:stopReason(game)?<button className="button primary full" onClick={onShowDiary}>{stopReason(game)} · 일지에서 확인</button>:game.week===4&&game.flags.monthSettled?<button className="button primary full" onClick={onNextMonth}>다음 달 계획하기</button>:
       <button className="button primary full" onClick={onAdvance}>{game.week?'다음 주 항해 진행':'이 일정으로 한 달 시작'} →</button>}
   </main>;
 }

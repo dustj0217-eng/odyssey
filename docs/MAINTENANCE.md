@@ -1,4 +1,6 @@
-# 유지보수 안내 — v1.0.0
+# 유지보수 안내 — v1.1.0
+
+최신 진행 정책과 다른 이야기의 제작 기준은 [STORY_GUIDE.md](STORY_GUIDE.md)를 먼저 참고하세요. 아래 v1.0 구조 설명은 기존 코드 배치 및 호환성에 대한 기록으로 유지합니다.
 
 ## 1. 기준
 
@@ -72,3 +74,17 @@ npm run build
 ```
 
 새로운 밸런스나 사건을 의도적으로 변경했다면 차이가 나올 수 있습니다. 그때는 왜 달라졌는지 검토한 다음 기준을 갱신합니다. 실제 배포 전에는 신규/기존 저장으로 이어하기, 항해 목록에서 뒤로가기, 잠금 버튼, 첫 작품 선택, 일정 진행, 카드 공개, 엔딩을 직접 확인하세요.
+
+## v1.1.0 수정 위치
+
+| 대상 | 파일 |
+|---|---|
+| 항해 기간, 자동 정지 조건, 계획 배열, 연말 데이터, 채무 경고, 상담/동창회 원고 | `lib/stories/indie-developer/game/journey.ts` |
+| 자동 진행, 선택 실행, 연체 효과, 월말, 최종 엔딩 | `lib/stories/indie-developer/game/rules.ts` |
+| 일지의 상황 조언, 작품과 결산 요약 | `components/stories/indie-developer/JourneyPanel.tsx` |
+| 요약/상세 일지, 독립 사건 | `components/stories/indie-developer/Diary.tsx` |
+| 자동 타이머, 저장, 탭 유지 | `components/stories/indie-developer/GameShell.tsx` |
+| 출시 성과와 기존 작품의 재노출 | `lib/stories/indie-developer/game/project-rules.ts` |
+| 회귀 검사 | `tests/journey.cjs` |
+
+자동 진행은 기존 `advanceWeek`를 호출하며 새 선택을 대신 실행하지 않는다. `journey11`은 JSON 호환 상태다. 경고·보고서·선택 기억을 UI state에만 보관하지 않는다.

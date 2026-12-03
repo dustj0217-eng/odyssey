@@ -10,7 +10,7 @@ export const DATA = {
     develop: {label:'내 게임 개발', slots:['day','night'], hint:'개발 진척과 품질. 실력과 피로에 영향을 받습니다.'},
     polish: {label:'게임 다듬기', slots:['day','night'], hint:'진척보다 품질을 집중적으로 개선합니다. 무리하면 버그가 늘 수 있습니다.'},
     fix: {label:'QA / 버그 수정', slots:['day','night'], hint:'테스트와 오류 수정에 집중합니다. 버그 위험을 줄이고 품질을 높입니다.'},
-    freelance: {label:'외주 작업', slots:['day','night'], hint:'개인 수입. 실력과 마감에 영향을 받습니다.'},
+    freelance: {label:'외주 작업', slots:['day','night'], hint:'내 게임과 별개로 다른 사람이나 회사의 일을 맡아 돈을 버는 작업입니다. 개인 또는 회사 계좌로 대금을 받습니다.'},
     marketing: {label:'홍보 / 소통', slots:['day','night'], hint:'회사 돈을 사용해 인지도를 높입니다.'},
     study: {label:'공부 / 연습', slots:['day','night'], hint:'지능·통찰력·창의성을 천천히 쌓습니다.'},
     rest: {label:'휴식 / 생활', slots:['day','night'], hint:'건강과 인간관계를 돌봅니다.'},

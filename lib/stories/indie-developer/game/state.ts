@@ -1,3 +1,4 @@
+import {journey} from './journey';
 /** 개발자 상태 생성과 저장 이관. */
 import {company as initializeCompany} from '../systems/company';
 import {initialMarket} from '../systems/planning';
@@ -23,7 +24,7 @@ export function createGame(company='작은별 스튜디오',game='별을 건너�
     voyage:defaultVoyage(),economy:freshEconomy(),campaign:freshCampaign(),cursor:null,flags:{},log:[],pending:null,myth:null,storyIndex:0,ending:null,
     history:{projects:[{title,genre,released:false}],turns:0,rollCount:0},catalogue:[]
   };
-  initializeCompany(s);return s;
+  initializeCompany(s);journey(s);return s;
 }
 // v0.4 저장을 보존하고 새 필드만 보완합니다.
 export function migrateGame(s:GameState):GameState {
@@ -48,6 +49,7 @@ export function migrateGame(s:GameState):GameState {
   if(s.flags.publisherProject!==undefined)s.flags.publisherRate??=.25;
   if(legacyNarrative&&s.pending&&s.myth&&!s.economy.mythRevealed){s.narrative.legacyReveal=true;}
   initializeCompany(s);
+  journey(s);
   return s;
 }
 export function loadGame(): GameState|null {

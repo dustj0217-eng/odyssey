@@ -1,3 +1,4 @@
+import {journey,debtConsequences,collectMonth,updateDebtRisk,advisoryEvent,markAdvice,planPresets,stopReason,canReturn,isFinalMonth,readyForReview,needsNewWork,companyArrears,canDraw} from './journey';
 import {randomInt as rand} from '../../../engine/math';
 import {livingTeam,chg,isReady} from './helpers';
 import {action} from './actions-rule';
@@ -25,14 +26,15 @@ export const Rules = (()=>{
   // 사건을 열 수 있는 상태인지 검사한다. 대기 중인 선택이나 카드가 있으면 중복 진입 금지.
   function openEvent(s:GameState,id:EventId){
     if(s.pending||s.ending||s.narrative.postCard||s.planning||(s.cursor&&id!=='actionChoice')) return false;
+    if(['financeAdvice','personalAdvice','homePlan','counseling','annualReport','yearEnd','reunion'].includes(id)&&s.phase!=='voyage')return false;
     if(id==='calypsoThreat'||id==='jobDoubt')return false; if(id==='hireReview'&&company(s).hiring?.stage!=='review'||id==='officeMove'&&!company(s).move||id==='staffExit'&&!company(s).target)return false;
     if(id==='calypso'&&(s.campaign.gate||(!s.economy.safeRoute&&(s.phase!=='drift'||s.campaign.driftStart===null||s.history.turns-s.campaign.driftStart<4))))return false;
-    if(id==='shipwreck'&&!finalWreckDue(s))return false;
+    if(id==='shipwreck'&&!s.journey11?.forcedWreck&&!finalWreckDue(s))return false;
     if(id==='grant'&&!s.campaign.offer)return false;if(id==='launch'&&!canRelease(s))return false;if(id==='sale'&&!s.catalogue[s.economy.saleIndex])return false;
     if(['finalRoute','jobSearch','nausicaa'].includes(id)&&!s.voyage.rejectedCalypso)return false;
     if(id==='poseidon'&&!prepareStorm(s))return false;if(id==='incident'&&!prepareIncident(s))return false;
     if(id==='leaving'){const a=company(s);if(!livingTeam(s).length)return false;if(!livingTeam(s).some(c=>c.id===a.target))a.target=livingTeam(s)[0].id;}
-    const e=T.eventFor(s,id);if(!e) return false;
+    markAdvice(s,id);journey(s).sceneStart=s.storyIndex+1;const e=T.eventFor(s,id);if(!e) return false;
     if(id==='actionChoice'&&!s.cursor)return false;
     s.cardReady85=false;s.pending=id;s.myth=e.kind==='myth'&&!afterChoice.has(id)?id:null;s.economy.mythRevealed=false;
     if(e.kind==='myth')s.voyage.lastMyth=s.history.turns;
@@ -62,9 +64,10 @@ export const Rules = (()=>{
     if(s.pending||s.ending||s.narrative.postCard||s.planning)return;
     const c=s.companyState,p=s.player;
     if(s.phase==='drift'){if(s.campaign.driftStart!==null&&s.history.turns-s.campaign.driftStart>=4)openEvent(s,'calypso');return;}
-    if(finalWreckDue(s)){openEvent(s,'shipwreck');return;}
+    updateDebtRisk(s);if(s.journey11?.forcedWreck){openEvent(s,'shipwreck');return;}
+    const advice=advisoryEvent(s);if(advice){openEvent(s,advice);return;}
     if(crisisDue(s)){openEvent(s,'crisis');return;}
-    if(s.campaign.releaseDue!==null&&s.history.turns>=s.campaign.releaseDue&&!s.project.released){if(s.history.turns<s.economy.releaseBlockedUntil)return;if(s.project.progress>=100){requestRelease(s);return;}openEvent(s,'deadline');return;}
+    if(s.campaign.releaseDue!==null&&s.history.turns>=s.campaign.releaseDue&&!s.project.released){if(s.history.turns<s.economy.releaseBlockedUntil)return;if(s.project.progress>=100){if(s.history.turns>=(s.journey11?.reviewUntil??0)){requestRelease(s);return;}}else{openEvent(s,'deadline');return;}}
     if(s.week===2&&s.history.turns>=12&&s.history.turns%12===2&&s.player.experience>=45&&eligible(s,'contract',16)){openEvent(s,'contract');return;}
     const opportunity=offerFor(s);if(opportunity){s.campaign.offer=opportunity.id;send(s,'게임산업지원센터',`${opportunity.name} 모집을 시작합니다. 다음 달 초까지 서류와 빌드를 준비해 주세요.`);openEvent(s,'grant');return;}
     if(s.narrative.seeds.poseidon!==undefined&&s.history.turns-s.narrative.seeds.poseidon>=2&&s.history.turns-s.voyage.lastMyth>=6&&!s.economy.poseidonSeen.includes('echo')){if(openEvent(s,'poseidon'))return;}
@@ -90,8 +93,8 @@ export const Rules = (()=>{
       ['community',s.project.buzz>=12,5],['review',s.project.released,5],['fan',s.project.buzz>=15,2],['publisher',c.cash<350&&s.flags.publisherProject!==s.history.projects.length,3],['resurgence',s.catalogue.some(g=>g.age>=3&&!g.boost&&!g.revived),1],
       ['latePayment',s.voyage.receivables.length>0,4],['rent',s.phase==='voyage'&&company(s).office!=='home'&&s.history.turns>=48&&s.week===1,2],
     ];
-    const pool=candidates.filter(([id,ok])=>ok&&(T.events[id].kind!=='myth'||s.history.turns-s.voyage.lastMyth>=6)&&eligible(s,id,id==='resurgence'?40:['fan','review','community','firstImpression','sirens','qaWarning'].includes(id)?24:16)&&(T.events[id].kind!=='myth'||!s.voyage.discovered.includes(id)));
-    if(pool.length&&Math.random()<.58){let r=Math.random()*pool.reduce((sum,x)=>sum+x[2],0);for(const [id,,weight] of pool){r-=weight;if(r<0){openEvent(s,id);return}}}
+    const pool=candidates.filter(([id,ok])=>ok&&(T.events[id].kind!=='myth'||s.history.turns-s.voyage.lastMyth>=6)&&eligible(s,id,id==='resurgence'?40:['fan','review','community','firstImpression','sirens','qaWarning'].includes(id)?32:16)&&(T.events[id].kind!=='myth'||!s.voyage.discovered.includes(id)));
+    if(pool.length&&Math.random()<.36){let r=Math.random()*pool.reduce((sum,x)=>sum+x[2],0);for(const [id,,weight] of pool){r-=weight;if(r<0){openEvent(s,id);return}}}
   }
   // 낮/밤 실행 흐름. 중간 선택이 발생하면 cursor를 저장한 채 정지한다.
   function advanceWeek(s:GameState){
@@ -108,7 +111,7 @@ export const Rules = (()=>{
     const forced=cur.forced||s.player.health<=15; if(forced)cur.action='rest';
     if(!forced&&cur.action==='freelance'&&s.phase==='voyage'&&capacity(s).used>=capacity(s).capacity){T.add(s,{kind:'chapter',title:'일감을 찾지 못했다',body:['이번 달에 확보할 수 있는 신규 외주 일감을 모두 소화했다. 거래처에 문의했지만 당장 시작할 작업은 없었다.'],action:{id:'freelance',slot:cur.slot,stage:''}});afterSlot(s,cur);return true;}
     if(s.phase==='drift'){finishAppointment(s,{turn:s.history.turns,slot:cur.slot,kind:'drift',label:cur.slot==='day'?'폐업 후 정리':'생활 정리',forced:true});return true;}
-    if(!forced&&s.history.turns-s.economy.lastActionChoice>=2&&s.history.turns-(s.economy.actionTurns[cur.action]??-99)>=8&&Math.random()<(s.catalogue.length>=3?.13:.28)){s.economy.lastActionChoice=s.history.turns;s.economy.actionTurns[cur.action]=s.history.turns;cur.waiting=true;openEvent(s,'actionChoice');return true;}
+    if(!forced&&s.history.turns-s.economy.lastActionChoice>=2&&s.history.turns-(s.economy.actionTurns[cur.action]??-99)>=16&&Math.random()<.11){s.economy.lastActionChoice=s.history.turns;s.economy.actionTurns[cur.action]=s.history.turns;cur.waiting=true;openEvent(s,'actionChoice');return true;}
     finishSlot(s);return true;
   }
   function finishAppointment(s:GameState,appointment:GameState['campaign']['appointments'][number]){const cur=s.cursor!;const p=s.player,q=s.project;let text='';
@@ -119,7 +122,7 @@ export const Rules = (()=>{
     else if(appointment.kind==='patch'){q.bugs=bound(q.bugs-10);q.quality=bound(q.quality+3);p.fatigue=bound(p.fatigue+7);text='오류 보고를 재현하고 수정 빌드를 배포했다. 예정했던 새 콘텐츠는 미뤘다.';}
     else if(appointment.kind==='oldPatch'){const g=s.catalogue[Number(appointment.ref)];if(g){g.bugs=Math.max(0,(g.bugs??0)-8);if(s.project.released&&g===s.catalogue.at(-1))q.bugs=g.bugs;}p.fatigue=bound(p.fatigue+7);text='이전 작품의 호환성 문제를 확인하고 수정 빌드를 배포했다. 이번 주에는 신작을 만들지 못했다.';}
     else if(appointment.kind==='revision'){p.fatigue=bound(p.fatigue+6);p.stress=bound(p.stress+4);text='의뢰인이 요청한 수정 사항을 반영했다. 기존 계약의 잔금 지급 예정일은 유지된다. 자신의 게임에 쓸 시간이 줄었다.';}
-    else if(appointment.kind==='contract'){s.companyState.cash+=Math.round(110*freelanceFactor(s));p.fatigue=bound(p.fatigue+8);p.stress=bound(p.stress+5);text='계약한 작업을 납품했다. 회사 통장에 보수가 들어왔다. 자신의 프로젝트는 이번 주에 거의 열지 못했다.';}
+    else if(appointment.kind==='contract'){const fee=Math.round(110*freelanceFactor(s));s.companyState.cash+=fee;journey(s).externalCompany=(journey(s).externalCompany??0)+fee;p.fatigue=bound(p.fatigue+8);p.stress=bound(p.stress+5);text='계약한 작업을 납품했다. 회사 통장에 보수가 들어왔다. 자신의 프로젝트는 이번 주에 거의 열지 못했다.';}
     else {const age=s.history.turns-(s.campaign.driftStart??s.history.turns);if(cur.slot==='day'){text=age<=2?'정산 서류와 남은 계약을 확인했다. 출근할 곳이 없어도 해야 할 일은 줄지 않았다.':'집에서 구인 공고와 남은 생활비를 확인했다. 아직 다음 행선지는 정해지지 않았다.';p.stress=bound(p.stress+(s.voyage.bills.length?3:-2));}else{text='한때 작업실에서 보내던 시간이 이제는 비어 있었다. 늦은 저녁을 먹고 내일의 생활을 생각했다.';p.fatigue=bound(p.fatigue-4);p.health=bound(p.health+2);}}
     completeAppointment(s,appointment);T.add(s,{kind:'chapter',title:appointment.label,body:[text]});afterSlot(s,cur);}
   function finishSlot(s:GameState,choice?:string,check?:CheckResult){const cur=s.cursor!,p=s.player,q=s.project;const neutral={success:true,die:0,total:0,difficulty:0,bonus:0,fatigue:0,nightPenalty:0,label:'',checked:false};
@@ -127,7 +130,7 @@ export const Rules = (()=>{
       if(choice==='help'){text=success?(variant?.help??'도윤과 오류가 나는 조건을 하나씩 대조했다. 혼자서는 놓쳤던 부분을 찾아 함께 수정했다.'):(variant?.helpFail??'도윤도 원인을 찾지 못했다. 두 사람이 작성한 코드의 경계부터 다시 확인하기로 했다.');if(success)s.companyState.trust=bound(s.companyState.trust+3);}
       if(livingTeam(s).length)text=text.replaceAll('도윤',livingTeam(s)[0].name);
       if(cur.action==='rest'){if(choice==='careful'){p.bonds=bound(p.bonds+3);p.isolation=bound(p.isolation-3);send(s,'친구','연락 줘서 고마워. 다음에 시간 되면 밥 먹자.');}else p.fatigue=bound(p.fatigue-4);}
-      if(cur.action==='freelance'&&choice==='careful'&&success&&a.checked){if(s.economy.freelanceAccount==='company'&&s.phase==='voyage')s.companyState.cash+=15;else p.savings+=15;}
+      if(cur.action==='freelance'&&choice==='careful'&&success&&a.checked){if(s.economy.freelanceAccount==='company'&&s.phase==='voyage'){s.companyState.cash+=15;journey(s).externalCompany=(journey(s).externalCompany??0)+15;}else{p.savings+=15;journey(s).externalPersonal=(journey(s).externalPersonal??0)+15;}}
       if(cur.action==='develop'&&choice==='safe')q.debt=bound(q.debt+3);if(success&&choice!=='safe'&&['develop','fix'].includes(cur.action))q.debt=bound(q.debt-4);
       T.add(s,{kind:'chapter',title:variant?`${variant.title} · 결과`:cur.action==='rest'?'비워 둔 시간 · 결과':'선택의 결과',body:[text],delta:cur.action==='freelance'?a.delta.split(' · ').filter(d=>!d.startsWith('개인 저축')&&!d.startsWith('회사 자금')).concat(p.savings!==beforeSavings?`개인 저축(만원) ${p.savings-beforeSavings>0?'+':''}${p.savings-beforeSavings}`:[],s.companyState.cash!==beforeCash?`회사 자금(만원) ${s.companyState.cash-beforeCash>0?'+':''}${s.companyState.cash-beforeCash}`:[]).join(' · '):a.delta,check:check,action:{id:cur.action,slot:cur.slot,stage:''}});}
     afterSlot(s,cur);}
@@ -135,7 +138,7 @@ export const Rules = (()=>{
     if(cur.slot==='day'){s.cursor={...cur,slot:'night',action:s.schedule[s.week-1].night,waiting:false};return;}
     s.cursor=null;if(s.flags.hospitalWeeks)s.flags.hospitalWeeks--;
     weeklyCrew(s);qsync(s);
-    T.milestones(s,cur.startProgress,s.project.progress);weeklyEconomy(s);weekPressure(s);socialWeek(s);characterWeek(s);settleApplications(s);narrativeWeek(s,cur);forceRecovery(s);T.chapterEcho(s);maybeRandomEvent(s);if(!s.pending&&!s.narrative.postCard)maybeCloseMonth(s);
+    T.milestones(s,cur.startProgress,s.project.progress);weeklyEconomy(s);weekPressure(s);for(const line of debtConsequences(s))T.add(s,{kind:"note",title:"미납의 결과",body:[line]});socialWeek(s);characterWeek(s);settleApplications(s);narrativeWeek(s,cur);forceRecovery(s);T.chapterEcho(s);maybeRandomEvent(s);if(!s.pending&&!s.narrative.postCard)maybeCloseMonth(s);
   }
   function qsync(s:GameState){s.project.stability=100-s.project.bugs;if(s.project.released&&s.catalogue.length){const g=s.catalogue.at(-1)!;g.quality=s.project.quality;g.buzz=s.project.buzz;g.bugs=s.project.bugs;}}
   function maybeCloseMonth(s:GameState){if(!s.cursor&&s.week===4&&!s.flags.monthSettled&&!s.pending&&!s.ending&&!s.narrative.postCard) closeMonth(s)}
@@ -146,16 +149,16 @@ export const Rules = (()=>{
     const active=livingTeam(s).length;
     const e=s.economy;let income=0;
     for(const [index,g] of s.catalogue.entries()){
-      const elapsed=g.releasedTurn===undefined?4:Math.min(4,Math.max(0,s.history.turns-g.releasedTurn));if(elapsed===0)continue;const base=Math.max(0,Math.floor((g.quality*1.2+g.buzz*1.6)*(g.pattern==='word'?(g.age<4?.35+g.age*.17:Math.pow(.64,g.age-3)):g.pattern==='slow'?Math.pow(.78,g.age)*.30:Math.pow(.52,g.age))+rand(-8,9)*Math.pow(.8,g.age)+(g.boost??0)));
+      const elapsed=g.releasedTurn===undefined?4:Math.min(4,Math.max(0,s.history.turns-g.releasedTurn));if(elapsed===0)continue;const base=Math.max(0,Math.floor((g.quality*1.2+g.buzz*1.6)*(g.pattern==='word'?(g.age<4?.45+g.age*.17:Math.max(.035,Math.pow(.80,g.age-3))):g.pattern==='slow'?Math.max(.018,Math.pow(.87,g.age)*.40):Math.max(.012,Math.pow(.70,g.age)))+rand(-8,9)*Math.pow(.8,g.age)+(g.boost??0)));
       g.boost=Math.floor((g.boost??0)*.35);g.age++;const batch=salesBatch(s,g,Math.round(base*elapsed/4),g.saleDiscount??0);g.saleDiscount=0;queueSales(s,g.title,batch.net,batch.tax);income+=batch.net-batch.tax;
       if(index===s.catalogue.length-1&&proj.released){proj.totalSales=g.totalSales??0;proj.monthsSinceRelease=g.age-1;}
-      if(batch.units>0)T.add(s,{kind:'note',title:`판매 보고 · ${g.title}`,body:[`${batch.units}장 ${g.price===0?'다운로드':'판매'} · 환불 ${batch.refund}장. 다음 달 정산 예정 ${batch.net-batch.tax}만 원.`]});
+      if(batch.units>0||(index===0&&s.month%3===0))T.add(s,{kind:'note',title:`판매 보고 · ${g.title}`,body:[`${batch.units}장 ${g.price===0?'다운로드':'판매'} · 환불 ${batch.refund}장. 다음 달 정산 예정 ${batch.net-batch.tax}만 원.`]});
     }
     if(c.cash<0){bill(s,'회사 운영 미납','company',-c.cash);c.cash=0;}if(p.savings<0){bill(s,'개인 생활 미납','personal',-p.savings);p.savings=0;}payBills(s);
     s.voyage.stableMonths=s.voyage.bills.length===0&&p.health>=45&&p.savings>=150&&c.cash>=companyBudget(s)*3+s.economy.retirementReserve&&s.campaign.loanBalance===0?s.voyage.stableMonths+1:0;if(s.voyage.stableMonths>=2&&s.wreck85&&!s.wreck85.confirmed)delete s.wreck85;
     if(s.voyage.bills.length)T.add(s,{kind:'note',title:'납부하지 못한 비용',body:[s.voyage.bills.map(b=>`${b.label}: ${b.amount}만 원`).join('\n')],delta:'미납 내역은 다음 주에도 남습니다.'});
     const lines=s.voyage.bills.length?['청구서의 납부 기한이 지났다. 지워지지 않은 금액을 다음 달로 옮겼다.','이번 달 장부에는 납부하지 못한 비용이 남았다. 전화가 울릴 때마다 화면부터 확인했다.']:c.cash<companyBudget(s)?['다음 달 임대료를 내고 나면 남는 돈이 많지 않았다.','장부를 닫기 전에 다음 달에 나갈 돈부터 적었다.']:['청구서와 입금 내역을 대조했다. 이번 달의 비용은 모두 처리했다.','장부의 마지막 줄에 날짜를 적었다. 다음 달에도 불을 켤 수 있을 것 같았다.','이번 달을 지나왔다. 통장에 남은 돈을 보고 새 일정표를 펼쳤다.'];
-    T.add(s,{kind:'chapter',title:'월말 정산',body:[lines[(s.year*12+s.month)%lines.length]],delta:`회사 비용 ${e.monthCompany}만 원 · 개인 비용 ${e.monthPersonal}만 원 · 판매 정산 입금 ${e.monthIncome}만 원 · 신규 판매 정산 예정 ${income}만 원`});e.monthCompany=0;e.monthPersonal=0;e.monthIncome=0;
+    collectMonth(s);T.add(s,{kind:'chapter',title:'월말 정산',body:[lines[(s.year*12+s.month)%lines.length]],delta:`회사 비용 ${e.monthCompany}만 원 · 개인 비용 ${e.monthPersonal}만 원 · 판매 정산 입금 ${e.monthIncome}만 원 · 신규 판매 정산 예정 ${income}만 원`});e.monthCompany=0;e.monthPersonal=0;e.monthIncome=0;
     if(!proj.released && s.flags.promiseMonth && !s.flags.promiseEcho && s.year*12+s.month>=s.flags.promiseMonth+2){
       s.flags.promiseEcho=true;
       T.add(s,{kind:'dialogue',speaker:active?livingTeam(s)[0].name:'오래된 기억',body:[active?`“대표님, 전에 올해 안에 출시한다고 하셨죠.” ${livingTeam(s)[0].name}은 말을 아꼈다. 그 약속이 아직 공중에 떠 있었다.`:'문득 예전에 했던 말이 떠올랐다. “올해 안에는 꼭 출시하자.” 그 말은 아직 이뤄지지 않았다.']});
@@ -163,13 +166,16 @@ export const Rules = (()=>{
     if(s.flags.illnessRecent) s.flags.illnessRecent--;
     if(s.flags.poseidonRecent) s.flags.poseidonRecent--;
     if(p.savings<0){chg(s,p,'stress',8);T.add(s,{kind:'note',body:['개인 통장이 마이너스가 되었다. 다음 달에는 어떻게든 생활비를 마련해야 한다.'],delta:'스트레스 +8'});}
-    if(finalWreckDue(s))openEvent(s,'shipwreck');else if(crisisDue(s))openEvent(s,'crisis');
+    updateDebtRisk(s);if(s.journey11?.forcedWreck)openEvent(s,'shipwreck');else if(s.journey11?.deadline!==undefined&&!s.journey11.warningShown)openEvent(s,'financeAdvice');else if(s.month===12&&s.phase==='voyage'&&journey(s).reports.at(-1)?.year===s.year)openEvent(s,'annualReport');else if(isFinalMonth(s)&&s.phase==='voyage')openEvent(s,'yearEnd');else if(crisisDue(s))openEvent(s,'crisis');
   }
   function nextMonth(s:GameState){
     if(!isReady(s)||s.cursor||s.week!==4||!s.flags.monthSettled)return false;
+    if(s.phase==='voyage'&&s.month===12&&journey(s).reports.at(-1)?.year===s.year&&journey(s).lastAdvice.annualReport!==s.history.turns)return openEvent(s,'annualReport');
+    if(s.phase==='voyage'&&isFinalMonth(s)){return openEvent(s,'yearEnd');}
     s.week=0;s.month++;if(s.month>12){s.month=1;s.year++}
     s.flags.monthSettled=false;
-    s.schedule=clone(s.phase==='employed'?[{day:'job',night:'rest'},{day:'job',night:'rest'},{day:'job',night:'study'},{day:'job',night:'rest'}]:D.DEFAULT_SCHEDULE);
+    // 기존 계획을 유지하되 취업 상태의 낮은 고정한다. 예약 일정은 별도로 우선 적용된다.
+    s.schedule=clone((journey(s).nextPlan??s.schedule).map(w=>({day:s.phase==='employed'?'job':w.day==='job'?'develop':w.day,night:w.night==='job'?'rest':w.night})));delete journey(s).nextPlan;
     capacity(s);const oldMarket=s.campaign.market;s.campaign.market=shiftMarket(s);if(oldMarket!==s.campaign.market)send(s,'인디게임 업계 소식',`최근 ${s.campaign.market} 장르의 수요가 높습니다. 경쟁작도 늘고 있습니다.`);
     s.campaign.appointments=s.campaign.appointments.filter(a=>a.turn>s.history.turns);forceRecovery(s);
     T.add(s,{kind:'chapter',title:`${T.date(s)} · 새로운 달`,body:[season(s)]});
@@ -178,7 +184,7 @@ export const Rules = (()=>{
   // 선택지의 유효성을 검사하고 결과를 적용한다. 신화 성립과 공개는 별도 단계.
   function choose(s:GameState,choice:string){
     const id=s.pending;if(!id)return false;
-    if(id==='launch'){const [price,discount='0']=choice.split(':').map(String);if(!/^\d+$/.test(price)||!/^\d+$/.test(discount)||!PRICES.includes(Number(price))||!DISCOUNTS.includes(Number(discount)))return false;s.pending=null;const ok=release(s,Number(price),Number(discount));if(!ok)s.pending=id;else maybeCloseMonth(s);return ok;}
+    if(id==='launch'){if(choice==='defer'){s.pending=null;journey(s).reviewUntil=s.history.turns+4;maybeCloseMonth(s);return true;}const [price,discount='0']=choice.split(':').map(String);if(!/^\d+$/.test(price)||!/^\d+$/.test(discount)||!PRICES.includes(Number(price))||!DISCOUNTS.includes(Number(discount)))return false;s.pending=null;const ok=release(s,Number(price),Number(discount));if(!ok)s.pending=id;else maybeCloseMonth(s);return ok;}
     const p=s.player,c=s.companyState,q=s.project;
     const e=T.eventFor(s,id),stormDetail=s.economy.poseidonCurrent??undefined,option=choicesFor(s,e,id).find(x=>x.id===choice);if(!option||option.lock)return false;if(s.myth&&!s.economy.mythRevealed&&!revealMyth(s))return false;
     const check=option.check?performCheck(s,option.check.ability,option.check.difficulty,id==='actionChoice'?s.cursor?.slot:undefined):undefined;
@@ -186,6 +192,23 @@ export const Rules = (()=>{
     let text='',delta='';
     if(check&&!check.success&&['circe','lotus','sirens','helios'].includes(id)&&['refuse','recover','stay'].includes(choice)){T.add(s,{kind:'chapter',title:'결정을 내리지 못했다',body:['다른 길을 택하려 했지만 지금의 상황에서는 결정을 실행하기 어려웠다. 제안을 다시 검토해야 했다.'],check});s.pending=id;s.narrative.refusal85=id;return true;}
     if(id==='actionChoice'){finishSlot(s,choice,check);return true;}
+    if(id==='financeAdvice'||id==='personalAdvice'){
+      if(choice==='home'){return openEvent(s,'homePlan');}
+      if(choice==='income'){applyPlan(s,'income');s.economy.freelanceAccount=id==='financeAdvice'?'company':'personal';text=`별도의 외주 작업으로 돈을 벌기로 했다. 남은 일정과 다음 달의 계획을 변경했다. 보수는 ${id==='financeAdvice'?'회사':'개인'} 계좌로 받는다.`;}
+      else if(choice==='transfer'){transfer(s);payBills(s);text='회사에 투자한 돈으로 밀린 비용부터 확인했다.';}else if(choice==='loan'){text=rescue(s,'loan');}
+      else if(choice==='draw'){drawOwner(s);payBills(s);text='생활비를 마련했다. 회사 운영비는 남겨 두었다.';}
+      else text='지금의 계획을 유지하기로 했다. 부족한 돈이 저절로 채워지지는 않는다.';
+      updateDebtRisk(s);T.add(s,{kind:'chapter',title:'돈에 관한 결정',body:[text]});maybeCloseMonth(s);return true;
+    }
+    if(id==='homePlan'){
+      if(choice==='confirm'){const names=livingTeam(s).map(x=>x.name);for(const member of livingTeam(s))depart(s,member,'layoff');delete company(s).hiring;delete company(s).move;delete company(s).target;if(company(s).office!=='home')moveOffice(s,'home');payBills(s);updateDebtRisk(s);text=`${names.length?names.join(', ')+'과의 퇴직 정산 내역을 남겼다. ':''}장비를 집으로 옮겼다. 회사 이름과 작품, 남은 채무는 그대로다. 월 기본 운영비는 ${companyBudget(s)}만 원이다.`;remember(s,`home-${s.history.turns}`,'작은 배',text,4);}else text='아직은 함께할 다른 방법을 찾아보기로 했다.';
+      T.add(s,{kind:'chapter',title:'작아지는 배',body:[text]});maybeCloseMonth(s);return true;
+    }
+    if(id==='counseling'){if(choice==='talk'){bill(s,'상담 비용','personal',8);payBills(s);reserve(s,'recovery','상담 및 휴식',1,true);p.stress=bound(p.stress-9);p.isolation=bound(p.isolation-5);text='상담실에서 지금의 생활에 대해 이야기했다. 꿈을 계속 꿀지 대신 정해 주는 사람은 없었다.';}else if(choice==='rest'){applyPlan(s,'recovery');text='당분간 몸과 마음을 돌보기로 했다.';}else text='아직은 상담을 받을 마음의 준비가 되지 않았다.';remember(s,`counsel-${s.history.turns}`,'몸과 마음',text,3);T.add(s,{kind:'chapter',title:'잠시 멈춘 시간',body:[text]});maybeCloseMonth(s);return true;}
+    if(id==='reunion'){(journey(s).reunion??=[]).push(choice);text=choice==='honest'?'지금의 생활을 솔직하게 이야기했다. 다른 친구에게도 말하지 못했던 고민이 있었다.':choice==='show'?'만들고 있는 작품을 보여 주었다. 친구들은 생각보다 오래 화면을 바라보았다.':'이번에는 모임에 가지 않았다. 다음에 시간이 나면 연락하기로 했다.';if(choice!=='skip'){p.friends=bound(p.friends+4);p.isolation=bound(p.isolation-3);}remember(s,`reunion-${s.year}`,'오랜 친구',text,3);T.add(s,{kind:'chapter',title:'동창회',body:[text]});maybeCloseMonth(s);return true;}
+    if(id==='annualReport'){T.add(s,{kind:'note',title:'한 해의 끝',body:['정산서를 보관했다. 숫자 사이에는 그동안 살아온 시간이 있었다.']});if(isFinalMonth(s)&&s.phase==='voyage')return openEvent(s,'yearEnd');return true;}
+    if(id==='yearEnd'){if(choice==='return'){return finishVoyage(s);}s.ending='openSea';text='아직 도착하지 못했다. 지금까지의 항해를 기록으로 남기기로 했다.';}
+
     if(id==='hireReview'||id==='officeMove'||id==='staffExit'){const a=company(s);if(id==='hireReview'&&a.hiring){if(choice==='review'){a.hiring.stage='choose';s.pending=id;return true;}const candidate=a.hiring.candidates.find(x=>x.id===choice);if(candidate){c.cash-=100;person(candidate).joined=s.history.turns;c.team.push(candidate);if(livingTeam(s).length>=3&&c.cash<companyBudget(s)*3)company(s).risk={turn:s.history.turns+8,cost:companyBudget(s)};text=`${candidate.name}의 첫 출근이었다. 새로운 자리와 계정을 준비했다. 월 급여 ${person(candidate).salary}만 원을 약속했다.`;}else text='이번에는 채용하지 않기로 했다.';delete a.hiring;}else if(id==='officeMove'&&a.move){if(choice==='move'&&moveOffice(s,a.move)){text=`${offices[a.office].name}에서 다음 작업을 시작하기로 했다. 회사 이름과 작품은 그대로 남았다.`;}else text='기존 작업 공간을 유지하기로 했다.';delete a.move;}else if(id==='staffExit'){const member=livingTeam(s).find(x=>x.id===a.target);if(choice==='exit'&&member){depart(s,member,'layoff');text=`${member.name}과 마지막 정산을 마쳤다. ${livingTeam(s).length?'남은 사람들과 업무를 다시 나눴다.':'이제 대표 혼자 회사를 운영한다. 자택 개발로 전환할 수 있다.'}`;}else text='고용 관계를 유지하기로 했다.';delete a.target;}T.add(s,{kind:'chapter',title:'회사의 결정',body:[text]});remember(s,`company-${id}-${s.storyIndex}`,'회사의 결정',text,3);maybeCloseMonth(s);return true;}
 
     if(check&&!check.success&&!['calypso','shipwreck','jobSearch','finalRoute','leaving','scylla','charybdis','polyphemus','aeolus','circe','sirens','lotus','helios'].includes(id)){p.stress=bound(p.stress+4);T.add(s,{kind:'chapter',title:'뜻대로 되지 않았다',body:[id==='publisher'?'계약 조건을 조정해 달라고 요청했지만 상대는 원안을 고수했다. 이번에는 계약하지 않기로 했다.':id==='rent'?'임대인은 비용을 낮추기 어렵다고 답했다. 기존 조건이 그대로 남았다.':id==='latePayment'?'담당자는 지급일을 확답하지 않았다. 생활비 계획을 다시 확인했다.':id==='teamConcern'?'도윤에게 상황을 설명하려 했지만 대화가 엇갈렸다. 다음에 작업 목록을 함께 살펴보기로 했다.':'원했던 답변을 얻지 못했다. 이번 대화에서 합의할 수 있는 것은 많지 않았다.'],check,delta:'스트레스 증가'});maybeCloseMonth(s);return true;}
@@ -248,7 +271,7 @@ export const Rules = (()=>{
     if(s.ending){for(const member of s.companyState.team){const info=person(member);remember(s,`crew-history-${member.id}`,'함께했던 사람',`${member.name}과 ${(info.left??s.history.turns)-info.joined}주를 함께했다. ${info.works.length?`함께 작업한 작품은 ${info.works.join(', ')}이었다. `:''}${member.active?'마지막까지 같은 회사에서 일했다.':'각자의 길을 걷게 되었다.'}`,4);}s.ending85='intro';remember(s,'ending','마지막 행선지',text,6);T.add(s,{kind:'chapter',title:'항해의 끝 · 에필로그',body:epilogue(s)});return true}
     maybeCloseMonth(s);return true;
   }
-  function transfer(s:GameState){if(!isReady(s)||s.cursor||s.phase!=='voyage'||s.player.savings<100)return false;s.player.savings-=100;s.companyState.cash+=100;T.add(s,{kind:'note',title:'당신의 결정',body:['당신은 개인 통장에서 회사 통장으로 100만 원을 옮겼다. 회사는 조금 더 버틸 수 있게 됐지만, 생활은 그만큼 불안해졌다.'],delta:'개인 저축 −100만 원 · 회사 자금 +100만 원'});return true}
+  function transfer(s:GameState){if(!isReady(s)||s.cursor||s.phase!=='voyage'||s.player.savings<100)return false;s.player.savings-=100;s.companyState.cash+=100;payBills(s);updateDebtRisk(s);T.add(s,{kind:'note',title:'당신의 결정',body:['당신은 개인 통장에서 회사 통장으로 100만 원을 옮겼다. 회사는 조금 더 버틸 수 있게 됐지만, 생활은 그만큼 불안해졌다.'],delta:'개인 저축 −100만 원 · 회사 자금 +100만 원'});return true}
   function recruit(s:GameState){if(!isReady(s)||s.cursor||s.phase!=='voyage'||!offerHire(s))return false;T.add(s,{kind:'chapter',title:'채용 공고',body:['채용 공고를 올렸다. 지원서가 도착하기까지는 시간이 필요하다.'],delta:'채용 공고 비용 −15만 원'});return true;}
   // 회사 탭에서 전달한 요청. UI가 직접 회계 데이터를 바꾸지 않는다.
   function requestMove(s:GameState,o:Office){if(!isReady(s)||s.cursor||s.phase!=='voyage'||!offices[o]||company(s).office===o||livingTeam(s).length>offices[o].max||(s.companyState.cash<offices[o].move&&offices[o].rent>=offices[company(s).office].rent))return false;company(s).move=o;return openEvent(s,'officeMove');}
@@ -259,10 +282,17 @@ export const Rules = (()=>{
   function requestRelease(s:GameState){return canRelease(s)&&openEvent(s,'launch');}
   function leaveCalypso(s:GameState){if(!isReady(s)||!s.voyage.rejectedCalypso||s.phase!=='employed'||s.cursor)return false;s.phase='solo';s.voyage.salary=0;s.voyage.employer='';return true}
   function closeStudio(s:GameState){if(s.phase!=='voyage')return;for(const member of livingTeam(s))depart(s,member,'close');delete company(s).hiring;payBills(s);if(s.companyState.cash<0){bill(s,'폐업 정산','company',-s.companyState.cash);}s.companyState.cash=Math.max(0,s.companyState.cash);s.player.savings+=s.companyState.cash;s.companyState.cash=0;s.phase='solo';payBills(s);}
-  function goSolo(_s:GameState){return false;}
+  function goSolo(s:GameState){if(!isReady(s)||s.cursor||s.phase!=='voyage'||(!livingTeam(s).length&&company(s).office==='home'))return false;return openEvent(s,'homePlan');}
   function searchJob(s:GameState){if(!isReady(s)||s.cursor||!s.voyage.rejectedCalypso||s.phase==='employed'||s.history.turns<4||!eligible(s,'jobSearch',2))return false;return openEvent(s,'jobSearch');}
-  function finishVoyage(s:GameState){if(!isReady(s)||s.cursor||!s.project.released||s.voyage.bills.length||s.history.turns<144||s.catalogue.length<4||s.voyage.stableMonths<6||s.phase!=='voyage')return false;s.economy.safeRoute=true;T.add(s,{kind:'chapter',title:'마지막 항로',body:['수년간 여러 차례의 위기를 넘겼다. 회사는 아직 살아 있다. 어느 날 좋은 조건의 채용 제안이 도착했다. 이제는 자신의 의지로 다음 행선지를 정할 수 있다.']});return openEvent(s,'calypso');}
+  function finishVoyage(s:GameState){if(!isReady(s)||s.cursor||!canReturn(s)||(!isFinalMonth(s)||!s.flags.monthSettled)||s.phase!=='voyage')return false;s.economy.safeRoute=true;T.add(s,{kind:'chapter',title:'마지막 항로',body:['수년간 여러 차례의 위기를 넘겼다. 회사는 아직 살아 있다. 어느 날 좋은 조건의 채용 제안이 도착했다. 이제는 자신의 의지로 다음 행선지를 정할 수 있다.']});return openEvent(s,'calypso');}
   function drawOwner(s:GameState){if(!isReady(s)||s.cursor||s.phase!=='voyage'||s.companyState.cash<companyBudget(s)+100||s.voyage.bills.some(b=>b.owner==='company'))return false;s.companyState.cash-=100;s.player.savings+=100;T.add(s,{kind:'note',title:'대표 생활비',body:['회사에서 개인 통장으로 생활비를 옮겼다. 다음 달 운영비만큼은 남겨 두었다.'],delta:'회사 자금 −100만 원 · 개인 저축 +100만 원'});return true;}
   function announce(s:GameState){if(!isReady(s)||s.cursor||s.phase!=='voyage'||s.project.released||s.project.progress<60||s.campaign.releaseDue!==null)return false;s.campaign.releaseDue=s.history.turns+8;s.project.buzz=bound(s.project.buzz+8);T.add(s,{kind:'note',title:'출시 예정일 공개',body:['8주 뒤 출시하기로 공지했다. 이제 기다리는 사람들과 약속한 시간이 생겼다.']});return true;}
-  return {requestMove,requestExit,assign,talk,raise,requestPlanning,planningOpen,planningReroll,selectIdea,planningStart,acknowledgeCard,canRelease,drawOwner,requestRelease,revealMyth,announce,goSolo,searchJob,finishVoyage,advanceWeek,nextMonth,choose,release,newProject,transfer,recruit,leaveCalypso,openEvent,maybeCloseMonth};
+  /** 일정 변경은 지나간 주와 예약을 덮어쓰지 않는다. 다음 달 기본 방침도 함께 보존한다. */
+  function applyPlan(s:GameState,id:string){const pattern=planPresets[id];if(!pattern||s.cursor||s.phase==='drift'||s.ending)return false;const plan=pattern.map(w=>({day:s.phase==='employed'?'job' as const:w.day,night:w.night}));journey(s).nextPlan=clone(plan);for(let i=s.week;i<4;i++)for(const slot of ['day','night'] as Slot[])if(!fixedSlot(s,i,slot))s.schedule[i][slot]=plan[i][slot];return true;}
+  function preset(s:GameState,id:string){return isReady(s)&&applyPlan(s,id);}
+  function deferReview(s:GameState){if(!isReady(s)||s.cursor||!readyForReview(s))return false;journey(s).reviewUntil=s.history.turns+4;return true;}
+  function acknowledgeRelease(s:GameState){if(!isReady(s)||s.cursor||!needsNewWork(s))return false;journey(s).releasedAcknowledged=s.catalogue.length;return true;}
+  // 한 주씩 기존 엔진을 실행한다. 선택, 카드, 출시 검토, 정산 앞에서 멈춘다.
+  function advanceCompressed(s:GameState,automatic=false){if(!isReady(s)||automatic&&stopReason(s))return false;if(!s.cursor&&s.week===4&&s.flags.monthSettled){if(!nextMonth(s))return false;if(s.pending||s.ending)return true;}if(!advanceWeek(s))return false;if(s.cursor&&!s.pending&&!s.narrative.postCard&&!s.ending)advanceWeek(s);return true;}
+  return {advanceCompressed,preset,deferReview,acknowledgeRelease,requestMove,requestExit,assign,talk,raise,requestPlanning,planningOpen,planningReroll,selectIdea,planningStart,acknowledgeCard,canRelease,drawOwner,requestRelease,revealMyth,announce,goSolo,searchJob,finishVoyage,advanceWeek,nextMonth,choose,release,newProject,transfer,recruit,leaveCalypso,openEvent,maybeCloseMonth};
 })();

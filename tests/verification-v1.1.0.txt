@@ -1,0 +1,8 @@
+v1.1.0 검증
+- strict 핵심 TypeScript 컴파일 통과
+- 기존 규칙 54그룹, 구조 8그룹, 신규 진행 규칙 12그룹 통과
+- TS/TSX 86개 구문 검사 오류 0
+- 12정책 × 10회 = 120회 자동 플레이, 난파 6회, 미완료 0회
+- npm install --offline: ENOTCACHED @types/node; Next.js 전체 빌드 및 실제 React 19 통합 브라우저 검증 불가
+- 결과 원본: rules-results.txt, simulation-results.json
+- 1.0.0 당시의 회귀 비교 자료는 과거 기록으로 보존.
